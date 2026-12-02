@@ -219,19 +219,36 @@ class WrappedDialog(QDialog):
         self._save_options(req)
         req["deckDepth"] = int(get_cfg().get("deck_group_depth", 2))
         lb = leaderboard.detect(mw.addonManager) if req.get("league") else None
-        standing = leaderboard.standing_from_shige(mw) if lb else None
+        standing, status = None, "off"
+        if lb:
+            user = lb.get("username", "")
+            standing = leaderboard.standing_from_shige(mw)
+            if standing:
+                status = "exact"
+                leaderboard.save_standing(USER_DIR, user, standing)
+            else:
+                standing = leaderboard.load_standing(USER_DIR, user)
+                status = "cached" if standing else "pending"
 
         def op(col):
             data = stats.compute(col, req)
-            if not lb or not data.get("reviews"):
-                return data
-            if standing:
-                data["league"] = {"detected": True, "streak": data["streak"]["current"], **standing}
-            elif lb.get("username"):
-                name = leaderboard.fetch_league(lb["username"], USER_DIR, lb.get("api") or leaderboard.SHIGE_API)
-                if name:
-                    data["league"] = {"detected": True, "name": name, "streak": data["streak"]["current"],
-                                      **stats.local_league_stats(col)}
+            result = status
+            if lb and data.get("reviews"):
+                if standing:
+                    data["league"] = {"detected": True, "streak": data["streak"]["current"], **standing}
+                else:
+                    name = None
+                    if lb.get("username"):
+                        name = leaderboard.fetch_league(lb["username"], USER_DIR, lb.get("api") or leaderboard.SHIGE_API)
+                    if name:
+                        data["league"] = {"detected": True, "name": name, "streak": data["streak"]["current"],
+                                          **stats.local_league_stats(col)}
+                        result = "estimate"
+                    else:
+                        result = "unavailable"
+            data["leagueStatus"] = result
+            self._log(json.dumps({"event": "league", "status": result, "addon": (lb or {}).get("folder"),
+                                  "user": bool((lb or {}).get("username")), "api": (lb or {}).get("api")}))
             return data
 
         QueryOp(parent=self, op=op, success=self._on_data).failure(self._on_fail).run_in_background()

@@ -13,6 +13,7 @@ const UI = {
     hide:"Hide deck names on the share card", hideSub:"Shows “Deck 1, Deck 2…” instead",
     sfx:"Sound effects", sfxSub:"Card flip and reveal sounds on the last screen", test:"Test",
     blocked:"Sound is blocked. Click once anywhere, then press Replay.",
+    leagueNA:"No Leaderboard rank yet: the Leaderboard server did not answer, so its last sync failed. Sync the Leaderboard later, then open Anki Wrapped again.",
     music:"Music", musicSub:"Generated live inside Anki. Put your own mp3/ogg in the add-on's user_files/music folder to add tracks.", off:"Music off",
     go:"Unwrap", pp:"Profile picture", ppName:"Display name", ppUpload:"Upload photo", ppChange:"Change photo", ppColor:"Initials color",
     ppHint:"Saved in the add-on folder. Pick a color to switch back to initials.",
@@ -26,6 +27,7 @@ const UI = {
     hide:"Sembunyikan nama deck di kartu share", hideSub:"Ditulis “Deck 1, Deck 2…”",
     sfx:"Efek suara", sfxSub:"Suara kartu dibalik dan efek reveal di layar terakhir", test:"Tes",
     blocked:"Suara diblokir. Klik sekali di mana saja, lalu tekan Ulangi.",
+    leagueNA:"Rank Leaderboard belum ada: server Leaderboard tidak merespons, jadi sync terakhirnya gagal. Sync Leaderboard nanti, lalu buka Anki Wrapped lagi.",
     music:"Musik", musicSub:"Dibuat langsung di dalam Anki. Taruh mp3/ogg sendiri di folder user_files/music add-on untuk menambah lagu.", off:"Tanpa musik",
     go:"Buka", pp:"Foto profil", ppName:"Nama tampilan", ppUpload:"Unggah foto", ppChange:"Ganti foto", ppColor:"Warna inisial",
     ppHint:"Disimpan di folder add-on. Pilih warna untuk kembali ke inisial.",
@@ -242,6 +244,7 @@ function renderSummary(){
     else setTimeout(() => { if (AWMusic.state() !== "running") toast(U().blocked); }, 800);
   }
   if (!reduced) AWFX.run(el.querySelector(".fxc"), { paused: () => S.paused });
+  if (S.opts.league && d.leagueStatus === "unavailable") setTimeout(() => toast(u.leagueNA, 7000), 3200);
   const card = el.querySelector("#card");
   el.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { S.card.style = +b.dataset.style; card.style.background = CARD()[S.card.style]; el.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   el.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { S.card.size = b.dataset.size; card.className = "card " + S.card.size; el.querySelectorAll("[data-size]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
@@ -266,10 +269,10 @@ function exportCard(action){
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() =>
     send("export:" + JSON.stringify({ action, name, x, y, w: w * z, h: h * z })), 80)));
 }
-function toast(msg){
+function toast(msg, ms = 2200){
   stage.querySelectorAll(".toast-s").forEach(x => x.remove());
   const t = document.createElement("div"); t.className = "toast-s"; t.textContent = msg; stage.appendChild(t);
-  setTimeout(() => t.remove(), 2200);
+  setTimeout(() => t.remove(), ms);
 }
 
 window.AW = {

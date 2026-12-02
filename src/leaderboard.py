@@ -102,6 +102,29 @@ def standing_from_shige(mw):
             "syncedAt": ts, "exact": True}
 
 
+def save_standing(user_dir: str, username: str, standing: dict) -> None:
+    try:
+        os.makedirs(user_dir, exist_ok=True)
+        with open(os.path.join(user_dir, "league_standing.json"), "w", encoding="utf-8") as f:
+            json.dump({"username": username, "saved": time.time(), "standing": standing}, f)
+    except Exception:
+        pass
+
+
+def load_standing(user_dir: str, username: str, max_age_days: int = 14):
+    try:
+        with open(os.path.join(user_dir, "league_standing.json"), encoding="utf-8") as f:
+            cache = json.load(f)
+        if cache.get("username") == username and time.time() - cache.get("saved", 0) < max_age_days * 86400:
+            standing = dict(cache["standing"])
+            standing["cached"] = True
+            standing["savedAt"] = cache["saved"]
+            return standing
+    except Exception:
+        pass
+    return None
+
+
 def fetch_league(username: str, user_dir: str, api: str = SHIGE_API, timeout: float = 10.0):
     if not username:
         return None
