@@ -11,7 +11,8 @@ const UI = {
     league:"Show my Leaderboard league", leagueSub: u => `Leaderboard add-on found${u ? ` (${u})` : ""}. Sends your username once to its server. Top % is an estimate.`,
     leagueMissing:"Install the Anki Leaderboard add-on to show your league.",
     hide:"Hide deck names on the share card", hideSub:"Shows “Deck 1, Deck 2…” instead",
-    sfx:"Sound effects", sfxSub:"Card flip and reveal sounds on the last screen",
+    sfx:"Sound effects", sfxSub:"Card flip and reveal sounds on the last screen", test:"Test",
+    blocked:"Sound is blocked. Click once anywhere, then press Replay.",
     music:"Music", musicSub:"Generated live inside Anki. Put your own mp3/ogg in the add-on's user_files/music folder to add tracks.", off:"Music off",
     go:"Unwrap", pp:"Profile picture", ppName:"Display name", ppUpload:"Upload photo", ppChange:"Change photo", ppColor:"Initials color",
     ppHint:"Saved in the add-on folder. Pick a color to switch back to initials.",
@@ -23,7 +24,8 @@ const UI = {
     league:"Tampilkan liga Leaderboard", leagueSub: u => `Add-on Leaderboard terdeteksi${u ? ` (${u})` : ""}. Username dikirim sekali ke servernya. Top % adalah perkiraan.`,
     leagueMissing:"Pasang add-on Anki Leaderboard untuk menampilkan liga.",
     hide:"Sembunyikan nama deck di kartu share", hideSub:"Ditulis “Deck 1, Deck 2…”",
-    sfx:"Efek suara", sfxSub:"Suara kartu dibalik dan efek reveal di layar terakhir",
+    sfx:"Efek suara", sfxSub:"Suara kartu dibalik dan efek reveal di layar terakhir", test:"Tes",
+    blocked:"Suara diblokir. Klik sekali di mana saja, lalu tekan Ulangi.",
     music:"Musik", musicSub:"Dibuat langsung di dalam Anki. Taruh mp3/ogg sendiri di folder user_files/music add-on untuk menambah lagu.", off:"Tanpa musik",
     go:"Buka", pp:"Foto profil", ppName:"Nama tampilan", ppUpload:"Unggah foto", ppChange:"Ganti foto", ppColor:"Warna inisial",
     ppHint:"Disimpan di folder add-on. Pilih warna untuk kembali ke inisial.",
@@ -77,7 +79,7 @@ function openLauncher(){
     </div></div>
     <label class="opt"><input type="checkbox" id="o-league" ${S.opts.league && I.leaderboard.detected ? "checked" : ""} ${I.leaderboard.detected ? "" : "disabled"}><span>${u.league}<small>${I.leaderboard.detected ? esc(u.leagueSub(I.leaderboard.username)) : u.leagueMissing}</small></span></label>
     <label class="opt"><input type="checkbox" id="o-hide" ${S.opts.hideDecks ? "checked" : ""}><span>${u.hide}<small>${u.hideSub}</small></span></label>
-    <label class="opt"><input type="checkbox" id="o-sfx" ${S.opts.sfx !== false ? "checked" : ""}><span>${u.sfx}<small>${u.sfxSub}</small></span></label>
+    <div class="pprow" style="gap:8px;flex-wrap:nowrap"><label class="opt" style="flex:1"><input type="checkbox" id="o-sfx" ${S.opts.sfx !== false ? "checked" : ""}><span>${u.sfx}<small>${u.sfxSub}</small></span></label><button class="ppbtn" id="o-sfx-test" type="button">▶ ${u.test}</button></div>
     <div><div class="lbl">${u.music}</div><select id="o-music">${tracks().map(t => `<option value="${esc(t.id)}" ${t.id === S.opts.music ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select><div class="pphint">${u.musicSub}</div></div>
     <button class="go" id="l-go">${u.go} →</button>
     <div class="pphint" style="text-align:center;margin-top:-4px">Anki Wrapped ${esc(I.version || "")}</div>
@@ -92,6 +94,11 @@ function openLauncher(){
   $("#o-league").onchange = e => { S.opts.league = e.target.checked; saveOpts(); };
   $("#o-hide").onchange = e => { S.opts.hideDecks = e.target.checked; saveOpts(); };
   $("#o-sfx").onchange = e => { S.opts.sfx = e.target.checked; saveOpts(); };
+  $("#o-sfx-test").onclick = () => {
+    const st = AWMusic.test();
+    send("log:" + JSON.stringify({ event: "test", result: st, audio: AWMusic.state() }));
+    toast(String(st).startsWith("error") ? st : "♪ audio: " + AWMusic.state());
+  };
   $("#o-music").onchange = e => { S.opts.music = e.target.value; saveOpts(); };
   $("#pp-name").oninput = e => { S.profile.name = e.target.value; $("#pp-prev").innerHTML = ppHTML("ppv"); stage.querySelectorAll(".ppre").forEach(b => b.textContent = initialsOf(S.profile.name)); };
   $("#pp-name").onchange = saveProfile;
@@ -227,7 +234,12 @@ function renderSummary(){
     <div class="acts in3"><button class="p" id="a-save">${u.save}</button><button class="s" id="a-copy">${u.copy}</button><button class="s" id="a-replay">${u.replay}</button></div>`;
   stage.appendChild(el);
   const tap = stage.querySelector(".tap"); if (tap) tap.remove();
-  if (S.opts.sfx !== false) AWMusic.reveal();
+  if (S.opts.sfx !== false) {
+    const st = AWMusic.reveal();
+    send("log:" + JSON.stringify({ event: "reveal", result: st, audio: AWMusic.state() }));
+    if (String(st).startsWith("error")) toast(st);
+    else setTimeout(() => { if (AWMusic.state() !== "running") toast(U().blocked); }, 800);
+  }
   if (!reduced) AWFX.run(el.querySelector(".fxc"), { paused: () => S.paused });
   const card = el.querySelector("#card");
   el.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { S.card.style = +b.dataset.style; card.style.background = CARD()[S.card.style]; el.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b)); });

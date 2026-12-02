@@ -181,15 +181,31 @@ const API = {
   setVolume(v){ vol = Math.max(0, Math.min(1, v)); if (el) el.volume = vol; if (ctx && cur && !el) fade(vol, 0.2); },
   sfx(name){ ensure(); if (ctx.state === "suspended") ctx.resume(); if (SFX[name]) SFX[name](ctx.currentTime + 0.01); },
   unlock(){ ensure(); if (ctx.state !== "running") ctx.resume().catch(() => {}); },
+  state: () => ctx ? ctx.state : "none",
+  test(){
+    try {
+      ensure();
+      if (ctx.state !== "running") ctx.resume().catch(() => {});
+      const t = ctx.currentTime + 0.05;
+      pop(t); bang(t, 0, true); fanfare(t + 0.03);
+      return ctx.state;
+    } catch (e) { return "error: " + (e && e.message || e); }
+  },
   reveal(){
-    ensure();
-    const asked = performance.now();
-    if (ctx.state === "running") revealSounds(0);
-    else ctx.resume().then(() => { const lag = (performance.now() - asked) / 1000; if (lag < 1.5) revealSounds(lag); }).catch(() => {});
+    try {
+      ensure();
+      if (ctx.state === "running") { revealSounds(0); return "playing"; }
+      const asked = performance.now();
+      ctx.resume().then(() => {
+        const lag = (performance.now() - asked) / 1000;
+        if (lag < 1.5) { try { revealSounds(lag); } catch (e) {} }
+      }).catch(() => {});
+      return ctx.state;
+    } catch (e) { return "error: " + (e && e.message || e); }
   }
 };
 function revealSounds(lag){
-  const t = ctx.currentTime + 0.02 - lag;
+  const t = Math.max(0, ctx.currentTime + 0.02 - lag);
   SFX.whoosh(t, 0.5); SFX.thud(t + 0.45); SFX.riser(t + 0.55, 0.7); SFX.whoosh(t + 1.25, 0.55);
   duck(t + 1.85);
   pop(t + 1.9); bang(t + 1.9, 0, true); fanfare(t + 1.93); SFX.sparkle(t + 2.05);

@@ -179,10 +179,24 @@ class WrappedDialog(QDialog):
                 self._pick_photo()
             elif cmd.startswith("export:"):
                 self._export(json.loads(cmd[len("export:"):]))
+            elif cmd.startswith("log:"):
+                self._log(cmd[len("log:"):])
             elif cmd == "close":
                 self.close()
         except Exception as e:
             self._eval(f"AW.error({json.dumps(str(e))})")
+
+    def _log(self, msg: str) -> None:
+        import datetime as dt
+        path = os.path.join(USER_DIR, "debug.log")
+        try:
+            os.makedirs(USER_DIR, exist_ok=True)
+            if os.path.exists(path) and os.path.getsize(path) > 200_000:
+                os.remove(path)
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(f"{dt.datetime.now().isoformat(timespec='seconds')} {msg[:2000]}\n")
+        except Exception:
+            pass
 
     def _save_options(self, o: dict) -> None:
         cfg = get_cfg()
