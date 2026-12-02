@@ -180,20 +180,25 @@ const API = {
   resume(){ if (el) el.play().catch(() => {}); if (ctx && ctx.state === "suspended" && cur) ctx.resume(); },
   setVolume(v){ vol = Math.max(0, Math.min(1, v)); if (el) el.volume = vol; if (ctx && cur && !el) fade(vol, 0.2); },
   sfx(name){ ensure(); if (ctx.state === "suspended") ctx.resume(); if (SFX[name]) SFX[name](ctx.currentTime + 0.01); },
-  reveal(light){
-    ensure(); if (ctx.state === "suspended") ctx.resume();
-    const t = ctx.currentTime + 0.02;
-    if (light) { SFX.sparkle(t + 0.1); return; }
-    SFX.whoosh(t, 0.5); SFX.thud(t + 0.45); SFX.riser(t + 0.55, 0.7); SFX.whoosh(t + 1.25, 0.55);
-    duck(t + 1.85);
-    pop(t + 1.9); bang(t + 1.9, 0, true); fanfare(t + 1.93); SFX.sparkle(t + 2.05);
-    (window.AW_SHOW || []).forEach(f => {
-      const pan = (f.x / 195 - 1) * 0.8;
-      if (f.launch) whistle(t + f.t - 0.45, 0.45, pan);
-      bang(t + f.t, pan, !!f.big);
-    });
-    SFX.rustle(t + 2.1, 2.6);
+  unlock(){ ensure(); if (ctx.state !== "running") ctx.resume().catch(() => {}); },
+  reveal(){
+    ensure();
+    const asked = performance.now();
+    if (ctx.state === "running") revealSounds(0);
+    else ctx.resume().then(() => { const lag = (performance.now() - asked) / 1000; if (lag < 1.5) revealSounds(lag); }).catch(() => {});
   }
 };
+function revealSounds(lag){
+  const t = ctx.currentTime + 0.02 - lag;
+  SFX.whoosh(t, 0.5); SFX.thud(t + 0.45); SFX.riser(t + 0.55, 0.7); SFX.whoosh(t + 1.25, 0.55);
+  duck(t + 1.85);
+  pop(t + 1.9); bang(t + 1.9, 0, true); fanfare(t + 1.93); SFX.sparkle(t + 2.05);
+  (window.AW_SHOW || []).forEach(f => {
+    const pan = (f.x / 195 - 1) * 0.8;
+    if (f.launch) whistle(t + f.t - 0.45, 0.45, pan);
+    bang(t + f.t, pan, !!f.big);
+  });
+  SFX.rustle(t + 2.1, 2.6);
+}
 window.AWMusic = API;
 })();

@@ -80,6 +80,7 @@ function openLauncher(){
     <label class="opt"><input type="checkbox" id="o-sfx" ${S.opts.sfx !== false ? "checked" : ""}><span>${u.sfx}<small>${u.sfxSub}</small></span></label>
     <div><div class="lbl">${u.music}</div><select id="o-music">${tracks().map(t => `<option value="${esc(t.id)}" ${t.id === S.opts.music ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select><div class="pphint">${u.musicSub}</div></div>
     <button class="go" id="l-go">${u.go} →</button>
+    <div class="pphint" style="text-align:center;margin-top:-4px">Anki Wrapped ${esc(I.version || "")}</div>
   </div>`;
   $("#l-year").onclick = () => { S.mode = "year"; openLauncher(); };
   $("#l-month").onclick = () => { S.mode = "month"; openLauncher(); };
@@ -226,7 +227,7 @@ function renderSummary(){
     <div class="acts in3"><button class="p" id="a-save">${u.save}</button><button class="s" id="a-copy">${u.copy}</button><button class="s" id="a-replay">${u.replay}</button></div>`;
   stage.appendChild(el);
   const tap = stage.querySelector(".tap"); if (tap) tap.remove();
-  if (S.opts.sfx !== false) AWMusic.reveal(reduced);
+  if (S.opts.sfx !== false) AWMusic.reveal();
   if (!reduced) AWFX.run(el.querySelector(".fxc"), { paused: () => S.paused });
   const card = el.querySelector("#card");
   el.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { S.card.style = +b.dataset.style; card.style.background = CARD()[S.card.style]; el.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
@@ -266,6 +267,8 @@ window.AW = {
     S.profile = { ...p.profile };
     stage = $("#stage"); box = $("#stage-box");
     addEventListener("resize", fit); fit();
+    addEventListener("pointerdown", () => AWMusic.unlock(), true);
+    addEventListener("keydown", () => AWMusic.unlock(), true);
     AWMusic.setVolume(p.options.volume == null ? 0.55 : p.options.volume);
     addEventListener("keydown", e => {
       if (S.launcher || !S.data) return;

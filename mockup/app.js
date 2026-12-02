@@ -267,7 +267,7 @@ function renderSummary(){
     ${d.compare ? `<button class="cmp in3" id="a-cmp">${U.compare(d.compare.label)}</button>` : ""}`;
   stage.appendChild(el);
   const tap = stage.querySelector(".tap"); if (tap) tap.remove();
-  AWMusic.reveal(reduced);
+  AWMusic.reveal();
   if (!reduced) AWFX.run(el.querySelector(".fxc"), { paused: () => state.paused });
   const card = el.querySelector("#card");
   el.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { state.card.style = +b.dataset.style; card.style.background = CARD_STYLES[state.card.style]; el.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b)); });

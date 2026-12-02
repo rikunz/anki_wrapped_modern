@@ -53,6 +53,20 @@ def default_labels() -> tuple[str, str]:
     return str(y), f"{stats.MONTHS[ui_lang()][pm - 1]} {py}"
 
 
+def _version() -> str:
+    try:
+        with open(os.path.join(ADDON_DIR, "manifest.json"), encoding="utf-8") as f:
+            v = json.load(f).get("human_version")
+        if v:
+            return str(v)
+    except Exception:
+        pass
+    try:
+        return str(mw.addonManager.addonMeta(PKG).get("human_version") or "")
+    except Exception:
+        return ""
+
+
 def _avatar_data_url() -> str | None:
     if get_cfg().get("avatar") != "photo" or not os.path.exists(AVATAR):
         return None
@@ -131,6 +145,7 @@ class WrappedDialog(QDialog):
         avatar = _avatar_data_url()
         return {
             "lang": lang,
+            "version": _version(),
             "mode": self.mode,
             "years": years or [y],
             "months": [{"y": a, "m": b, "label": f"{stats.MONTHS[lang][b - 1]} {a}"} for a, b in months[:36]],
