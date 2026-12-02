@@ -84,7 +84,9 @@ Everything comes from the review log.
 
 ## Anki Leaderboard
 
-This part is optional and off by default. If you have the [Anki Leaderboard](https://ankiweb.net/shared/info/41708974) add-on and tick "Show my Leaderboard league", Anki Wrapped reads your username from that add-on's config and sends one request to the Leaderboard server (`/api/v2/getUserinfo/`) to get your league name. The answer is cached for 24 hours.
+This part is optional and off by default. It needs the [Anki Leaderboard (Fix by Shige)](https://ankiweb.net/shared/info/175794613) add-on, AnkiWeb code `175794613`, with an account you have signed in to. The league is worked out by the Leaderboard server from the reviews that add-on syncs, so Anki Wrapped cannot show it on its own.
+
+When you tick "Show my Leaderboard league", Anki Wrapped reads your username from that add-on's config and sends one request to the server that add-on uses (`shigeyuki.pythonanywhere.com/api/v2/getUserinfo/`) to get your league name. The server address is read from the installed Leaderboard add-on, so the older original version (`41708974`) keeps working with its own server. The answer is cached for 24 hours.
 
 The server has no endpoint for a single user's rank, and downloading the whole league table for every user would put load on a server that is already busy. So the "Top %" on the league screen is an estimate. Your XP is computed locally with the Leaderboard formula over the last 14 days, then compared with a reference curve for your league. The curve values are in `estimateTop` in `web/slides.js`. Treat the result as a rough guide, not your official position.
 

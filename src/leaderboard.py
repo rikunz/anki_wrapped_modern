@@ -2,11 +2,30 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 
-API = "https://ankileaderboard.pythonanywhere.com/api/v2/getUserinfo/"
-KNOWN_IDS = ("41708974",)
+SHIGE_API = "https://shigeyuki.pythonanywhere.com/api/v2/"
+ORIGINAL_API = "https://ankileaderboard.pythonanywhere.com/api/v2/"
+KNOWN_IDS = {"175794613": SHIGE_API, "1464611181": SHIGE_API, "41708974": ORIGINAL_API}
+RECOMMENDED_ID = "175794613"
 LEAGUES = ("Alpha", "Beta", "Gamma", "Delta")
+
+
+def _api_from_source(addon_dir: str) -> str | None:
+    for rel in ("custom_shige/path_manager.py", "api_connect.py"):
+        try:
+            with open(os.path.join(addon_dir, rel), encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        except OSError:
+            continue
+        for line in text.splitlines():
+            if line.lstrip().startswith("#"):
+                continue
+            m = re.search(r"""(?:POST_REQUEST|url)\s*=\s*f?["'](https://[^"'{]+/api/v2/)""", line)
+            if m:
+                return m.group(1)
+    return None
 
 
 def detect(addon_manager):
@@ -30,28 +49,31 @@ def detect(addon_manager):
             cfg = addon_manager.getConfig(folder) or {}
         except Exception:
             cfg = {}
-        return {"folder": folder, "username": str(cfg.get("username") or "").strip()}
+        api = None
+        try:
+            api = _api_from_source(addon_manager.addonsFolder(folder))
+        except Exception:
+            pass
+        if not api:
+            api = KNOWN_IDS.get(folder) or (SHIGE_API if "shige" in name or "shige" in folder.lower() else ORIGINAL_API)
+        return {"folder": folder, "username": str(cfg.get("username") or "").strip(), "api": api}
     return None
 
 
-def _cache_path(user_dir):
-    return os.path.join(user_dir, "league_cache.json")
-
-
-def fetch_league(username: str, user_dir: str, timeout: float = 8.0):
+def fetch_league(username: str, user_dir: str, api: str = SHIGE_API, timeout: float = 10.0):
     if not username:
         return None
-    path = _cache_path(user_dir)
+    path = os.path.join(user_dir, "league_cache.json")
     try:
         with open(path, encoding="utf-8") as f:
             cache = json.load(f)
-        if cache.get("username") == username and time.time() - cache.get("ts", 0) < 86400:
+        if cache.get("username") == username and cache.get("api") == api and time.time() - cache.get("ts", 0) < 86400:
             return cache.get("league")
     except Exception:
         pass
     try:
         import requests
-        r = requests.post(API, data={"username": username}, timeout=timeout)
+        r = requests.post(api + "getUserinfo/", data={"username": username}, timeout=timeout)
         data = r.json()
         league = data[2] if isinstance(data, list) and len(data) > 2 else None
         if isinstance(league, str):
@@ -63,7 +85,7 @@ def fetch_league(username: str, user_dir: str, timeout: float = 8.0):
     try:
         os.makedirs(user_dir, exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"username": username, "league": league, "ts": time.time()}, f)
+            json.dump({"username": username, "api": api, "league": league, "ts": time.time()}, f)
     except Exception:
         pass
     return league

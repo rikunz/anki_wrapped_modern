@@ -9,7 +9,7 @@ const fmt = n => Number(n || 0).toLocaleString("en-US");
 const UI = {
   en: { launch: l => `Unwrap ${l}`, period:"Period", yearly:"Yearly", monthly:"Monthly", decks:"Decks to include", all:"All decks", cards:"cards",
     league:"Show my Leaderboard league", leagueSub: u => `Leaderboard add-on found${u ? ` (${u})` : ""}. Sends your username once to its server. Top % is an estimate.`,
-    leagueMissing:"Install the Anki Leaderboard add-on to show your league.",
+    leagueMissing:"Install Anki Leaderboard (Fix by Shige), AnkiWeb code 175794613, to show your league.",
     hide:"Hide deck names on the share card", hideSub:"Shows “Deck 1, Deck 2…” instead",
     sfx:"Sound effects", sfxSub:"Card flip and reveal sounds on the last screen", test:"Test",
     blocked:"Sound is blocked. Click once anywhere, then press Replay.",
@@ -22,7 +22,7 @@ const UI = {
     leagueT: n => `${n} league`, newCards:"New cards", topDecks:"Most reviewed decks", foot:"Made with Anki Wrapped · add-on", noData:"No reviews in this period yet." },
   id: { launch: l => `Buka rekap ${l}`, period:"Periode", yearly:"Tahunan", monthly:"Bulanan", decks:"Deck yang dihitung", all:"Semua deck", cards:"kartu",
     league:"Tampilkan liga Leaderboard", leagueSub: u => `Add-on Leaderboard terdeteksi${u ? ` (${u})` : ""}. Username dikirim sekali ke servernya. Top % adalah perkiraan.`,
-    leagueMissing:"Pasang add-on Anki Leaderboard untuk menampilkan liga.",
+    leagueMissing:"Pasang Anki Leaderboard (Fix by Shige), kode AnkiWeb 175794613, untuk menampilkan liga.",
     hide:"Sembunyikan nama deck di kartu share", hideSub:"Ditulis “Deck 1, Deck 2…”",
     sfx:"Efek suara", sfxSub:"Suara kartu dibalik dan efek reveal di layar terakhir", test:"Tes",
     blocked:"Suara diblokir. Klik sekali di mana saja, lalu tekan Ulangi.",

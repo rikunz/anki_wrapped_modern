@@ -222,7 +222,7 @@ class WrappedDialog(QDialog):
         def op(col):
             data = stats.compute(col, req)
             if lb and lb.get("username") and data.get("reviews"):
-                name = leaderboard.fetch_league(lb["username"], USER_DIR)
+                name = leaderboard.fetch_league(lb["username"], USER_DIR, lb.get("api") or leaderboard.SHIGE_API)
                 if name:
                     data["league"] = {"detected": True, "name": name, "streak": data["streak"]["current"],
                                       **stats.local_league_stats(col)}
