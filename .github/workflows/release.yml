@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, for example v0.1.1"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test
+        run: python tests/test_stats.py
+
+      - name: Build
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          python tools/build_ankiaddon.py --version "$VERSION" --out "dist/anki_wrapped-$VERSION.ankiaddon"
+          cp "dist/anki_wrapped-$VERSION.ankiaddon" dist/anki_wrapped.ankiaddon
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.ankiaddon --clobber
+          else
+            gh release create "$TAG" dist/*.ankiaddon --target "$GITHUB_SHA" --title "Anki Wrapped $VERSION" --generate-notes
+          fi

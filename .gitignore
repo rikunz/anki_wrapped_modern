@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+dist/
+
+src/meta.json
+src/user_files/*
+!src/user_files/README.txt
+!src/user_files/music/
+src/user_files/music/*
+!src/user_files/music/README.txt
+/anki_wrapped/

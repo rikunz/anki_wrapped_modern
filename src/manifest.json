@@ -1,0 +1,8 @@
+{
+    "package": "anki_wrapped",
+    "name": "Anki Wrapped - yearly & monthly recap",
+    "min_point_version": 66,
+    "human_version": "0.1.0",
+    "homepage": "https://github.com/rikunz/anki_wrapped_modern",
+    "conflicts": []
+}

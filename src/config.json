@@ -1,0 +1,14 @@
+{
+    "language": "auto",
+    "display_name": "",
+    "avatar": "initials",
+    "avatar_color": 0,
+    "music": "lofi",
+    "music_volume": 0.55,
+    "league_opt_in": false,
+    "hide_deck_names": false,
+    "deck_group_depth": 2,
+    "shortcut": "Ctrl+Shift+W",
+    "monthly_banner": true,
+    "banner_dismissed": ""
+}
