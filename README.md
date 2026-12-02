@@ -2,8 +2,11 @@
 
 Anki Wrapped turns your review history into a short story-style recap of a year or a month, then gives you a card you can share. It runs inside Anki desktop and reads everything from your own collection.
 
-![Story screens](docs/screenshots/story.png)
-![Share card](docs/screenshots/card.png)
+![Four story screens: the year intro, active days, answer buttons and top decks](docs/screenshots/story.png)
+
+![The share card in 9:16, 1:1 and 16:9](docs/screenshots/card.png)
+
+Screenshots use sample data.
 
 ## What's in the recap
 
