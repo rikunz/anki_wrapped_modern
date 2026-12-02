@@ -1,13 +1,18 @@
 (function(){
 let ctx = null, master = null, comp = null, fx = null, timer = 0, cur = null, step = 0, next = 0, noise = null, crackle = null, el = null, vol = 0.55;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const kr = p => { try { p.automationRate = "k-rate"; } catch (e) {} };
+const LIMIT = (() => { const c = new Float32Array(1024); for (let i = 0; i < c.length; i++) c[i] = Math.tanh((i / 511.5 - 1) * 1.6) / Math.tanh(1.6); return c; })();
+let revealBuf = null, rendering = null;
 
 function ensure(){
   if (ctx) return;
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
   master = ctx.createGain(); master.gain.value = 0; master.connect(comp); comp.connect(ctx.destination);
-  fx = ctx.createGain(); fx.gain.value = 0.9; fx.connect(comp);
+  const limiter = ctx.createWaveShaper();
+  limiter.curve = LIMIT;
+  fx = ctx.createGain(); fx.gain.value = 0.8; fx.connect(limiter); limiter.connect(ctx.destination);
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const ch = noise.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
 }
@@ -28,22 +33,40 @@ function pad(notes, t, dur, v = 0.05){ notes.forEach(n => { [-6, 6].forEach(dt =
 let verb = null;
 function wetBus(){
   if (verb) return verb;
-  const conv = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 2.4), ir = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) { const ch = ir.getChannelData(c); for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
-  conv.buffer = ir;
-  const g = ctx.createGain(); g.gain.value = 0.5; conv.connect(g); g.connect(comp);
-  return (verb = conv);
+  const input = ctx.createGain(), out = ctx.createGain();
+  out.gain.value = 0.4;
+  [[0.089, 0.45], [0.137, 0.4], [0.211, 0.35]].forEach(([time, feedback]) => {
+    const d = ctx.createDelay(1), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    d.delayTime.value = time; lp.type = "lowpass"; lp.frequency.value = 2800; g.gain.value = feedback;
+    input.connect(d); d.connect(lp); lp.connect(g); g.connect(d); lp.connect(out);
+  });
+  out.connect(fx);
+  return (verb = input);
 }
 function bus(pan = 0, wet = 0){
-  const p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
-  if (p.pan) p.pan.value = Math.max(-1, Math.min(1, pan));
-  p.connect(fx);
-  if (wet > 0) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w); w.connect(wetBus()); }
-  return p;
+  const p = Math.round(Math.max(-1, Math.min(1, pan)) * 2) / 2, key = p + "/" + wet;
+  const cache = ctx.__aw || (ctx.__aw = new Map());
+  if (cache.has(key)) return cache.get(key);
+  const input = ctx.createGain(), l = ctx.createGain(), r = ctx.createGain(), m = ctx.createChannelMerger(2);
+  const a = (p + 1) * Math.PI / 4;
+  l.gain.value = Math.cos(a); r.gain.value = Math.sin(a);
+  input.connect(l); input.connect(r); l.connect(m, 0, 0); r.connect(m, 0, 1); m.connect(fx);
+  if (wet > 0) { const w = ctx.createGain(); w.gain.value = wet; input.connect(w); w.connect(wetBus()); }
+  cache.set(key, input);
+  return input;
+}
+function crackles(t, dur, dest){
+  const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noise; s.loop = true; b.type = "highpass"; b.frequency.value = 5200;
+  s.connect(b); b.connect(g); g.connect(dest);
+  g.gain.setValueAtTime(0, t);
+  const hits = Array.from({ length: 14 }, () => t + Math.random() * dur).sort((x, y) => x - y);
+  hits.forEach(at => { g.gain.setValueAtTime(0.06 + Math.random() * 0.14, at); g.gain.setValueAtTime(0, at + 0.012); });
+  s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
 }
 function nz(t, dur, type, f0, f1, q, peak, dest = fx, atk = 0.45){
   const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
-  s.buffer = noise; s.loop = true; b.type = type; b.Q.value = q;
+  s.buffer = noise; s.loop = true; b.type = type; b.Q.value = q; kr(b.frequency);
   b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur);
   s.connect(b); b.connect(g); g.connect(dest);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + Math.max(0.001, dur * atk)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -61,9 +84,7 @@ function bang(t, pan = 0, big = false){
   nz(t, 0.05, "highpass", 2600, 2000, 0.7, 0.9 * k, d, 0.05);
   nz(t, big ? 1.1 : 0.85, "lowpass", 2400, 140, 0.6, 0.75 * k, d, 0.04);
   sweep("sine", 95, 30, t, big ? 1.0 : 0.75, 0.9 * k, 0.004, d);
-  for (let i = 0; i < 16; i++) {
-    nz(t + 0.18 + Math.random() * 0.9, 0.02, "highpass", 4500 + Math.random() * 3000, 4000, 0.5, 0.05 + Math.random() * 0.12, bus(pan + (Math.random() - 0.5) * 0.8, 0.3), 0.1);
-  }
+  crackles(t + 0.18, 0.95, d);
 }
 function whistle(t, dur, pan){
   const d = bus(pan, 0.4);
@@ -78,18 +99,19 @@ function pop(t){
 }
 function fanfare(t){
   const stab = (notes, tt, dur, v) => {
-    const d = bus(0, 0.35);
-    notes.forEach(n => [-7, 7].forEach(det => {
-      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      o.type = "sawtooth"; o.frequency.value = mtof(n); o.detune.value = det; f.type = "lowpass"; f.Q.value = 2;
-      f.frequency.setValueAtTime(700, tt); f.frequency.exponentialRampToValueAtTime(3200, tt + 0.06); f.frequency.exponentialRampToValueAtTime(1300, tt + dur);
-      o.connect(f); f.connect(g); g.connect(d);
-      g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(v, tt + 0.02); g.gain.setValueAtTime(v, tt + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, tt + dur);
-      o.start(tt); o.stop(tt + dur + 0.05);
-    }));
+    const f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = "lowpass"; f.Q.value = 2; kr(f.frequency);
+    f.frequency.setValueAtTime(700, tt); f.frequency.exponentialRampToValueAtTime(3200, tt + 0.06); f.frequency.exponentialRampToValueAtTime(1300, tt + dur);
+    g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(v, tt + 0.02); g.gain.setValueAtTime(v, tt + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, tt + dur);
+    f.connect(g); g.connect(bus(0, 0.35));
+    notes.forEach((n, i) => {
+      const o = ctx.createOscillator();
+      o.type = "sawtooth"; o.frequency.value = mtof(n); o.detune.value = i % 2 ? 7 : -7;
+      o.connect(f); o.start(tt); o.stop(tt + dur + 0.05);
+    });
   };
-  stab([55, 59, 62, 67], t, 0.14, 0.035);
-  stab([60, 64, 67, 72, 76], t + 0.16, 0.9, 0.04);
+  stab([55, 59, 62, 67], t, 0.14, 0.08);
+  stab([60, 64, 67, 72, 76], t + 0.16, 0.9, 0.09);
 }
 const SFX = {
   whoosh: (t, d = 0.45) => nz(t, d, "bandpass", 300, 2600, 1.4, 0.35),
@@ -98,7 +120,7 @@ const SFX = {
   boom: t => { pop(t); bang(t, 0, true); },
   pop, bang, whistle, fanfare,
   rustle: (t, d = 2.5) => nz(t, d, "bandpass", 7000, 5000, 0.6, 0.05, bus(0, 0.2), 0.3),
-  sparkle: t => [84, 88, 91, 96, 100].forEach((n, i) => { voice("sine", mtof(n), t + i * 0.055, 0.7, 0.07, 9000, fx); voice("triangle", mtof(n + 12), t + i * 0.055, 0.35, 0.025, 9000, fx); })
+  sparkle: t => [84, 88, 91, 96, 100].forEach((n, i) => voice("sine", mtof(n), t + i * 0.055, 0.7, 0.08, 9000, fx))
 };
 function duck(t){
   if (!master || !cur || el) return;
@@ -182,6 +204,7 @@ const API = {
   sfx(name){ ensure(); if (ctx.state === "suspended") ctx.resume(); if (SFX[name]) SFX[name](ctx.currentTime + 0.01); },
   unlock(){ ensure(); if (ctx.state !== "running") ctx.resume().catch(() => {}); },
   state: () => ctx ? ctx.state : "none",
+  info: () => ctx ? { state: ctx.state, rate: ctx.sampleRate, latency: ctx.baseLatency } : null,
   test(){
     try {
       ensure();
@@ -191,23 +214,55 @@ const API = {
       return ctx.state;
     } catch (e) { return "error: " + (e && e.message || e); }
   },
+  prepare(){ try { prepareReveal(); } catch (e) { rendering = null; } },
+  revealInfo(){
+    if (!revealBuf) return { ready: false, rendering: !!rendering };
+    let peak = 0;
+    const d = revealBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i += 7) peak = Math.max(peak, Math.abs(d[i]));
+    return { ready: true, seconds: +revealBuf.duration.toFixed(2), peak: +peak.toFixed(3) };
+  },
   reveal(){
     try {
       ensure();
-      if (ctx.state === "running") { revealSounds(0); return "playing"; }
+      if (ctx.state === "running") return startReveal(0);
       const asked = performance.now();
       ctx.resume().then(() => {
         const lag = (performance.now() - asked) / 1000;
-        if (lag < 1.5) { try { revealSounds(lag); } catch (e) {} }
+        if (lag < 1.5) { try { startReveal(lag); } catch (e) {} }
       }).catch(() => {});
       return ctx.state;
     } catch (e) { return "error: " + (e && e.message || e); }
   }
 };
-function revealSounds(lag){
-  const t = Math.max(0, ctx.currentTime + 0.02 - lag);
+function prepareReveal(){
+  ensure();
+  if (revealBuf || rendering || typeof OfflineAudioContext === "undefined") return;
+  const oc = new OfflineAudioContext(2, Math.ceil(ctx.sampleRate * 5.4), ctx.sampleRate);
+  const saved = [ctx, fx, verb];
+  try {
+    ctx = oc; verb = null;
+    const lim = oc.createWaveShaper(); lim.curve = LIMIT;
+    fx = oc.createGain(); fx.gain.value = 0.8; fx.connect(lim); lim.connect(oc.destination);
+    revealSoundsAt(0.02);
+  } finally {
+    [ctx, fx, verb] = saved;
+  }
+  rendering = oc.startRendering().then(b => { revealBuf = b; rendering = null; }).catch(() => { rendering = null; });
+}
+function startReveal(lag){
+  duck(Math.max(0, ctx.currentTime + 1.85 - lag));
+  if (revealBuf) {
+    const s = ctx.createBufferSource();
+    s.buffer = revealBuf; s.connect(ctx.destination);
+    s.start(ctx.currentTime + 0.01, Math.min(lag, 1));
+    return "playing:buffer";
+  }
+  revealSoundsAt(Math.max(0, ctx.currentTime + 0.02 - lag));
+  return "playing:live";
+}
+function revealSoundsAt(t){
   SFX.whoosh(t, 0.5); SFX.thud(t + 0.45); SFX.riser(t + 0.55, 0.7); SFX.whoosh(t + 1.25, 0.55);
-  duck(t + 1.85);
   pop(t + 1.9); bang(t + 1.9, 0, true); fanfare(t + 1.93); SFX.sparkle(t + 2.05);
   (window.AW_SHOW || []).forEach(f => {
     const pan = (f.x / 195 - 1) * 0.8;

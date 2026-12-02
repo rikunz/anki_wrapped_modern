@@ -114,6 +114,7 @@ function unwrap(){
   S.stories[0].dur = Infinity;
   S.loadingAt = performance.now();
   AWMusic.play(S.opts.music);
+  if (S.opts.sfx !== false) AWMusic.prepare();
   go(0);
   send("unwrap:" + JSON.stringify({ mode: S.mode, year: S.mode === "year" ? S.year : S.month.y, month: S.mode === "month" ? S.month.m : null,
     deckIds: S.deckIds, league: S.opts.league && S.init.leaderboard.detected, hideDecks: S.opts.hideDecks, music: S.opts.music, lang: S.lang }));
@@ -236,7 +237,7 @@ function renderSummary(){
   const tap = stage.querySelector(".tap"); if (tap) tap.remove();
   if (S.opts.sfx !== false) {
     const st = AWMusic.reveal();
-    send("log:" + JSON.stringify({ event: "reveal", result: st, audio: AWMusic.state() }));
+    send("log:" + JSON.stringify({ event: "reveal", result: st, audio: AWMusic.info(), sound: AWMusic.revealInfo(), ua: navigator.userAgent }));
     if (String(st).startsWith("error")) toast(st);
     else setTimeout(() => { if (AWMusic.state() !== "running") toast(U().blocked); }, 800);
   }

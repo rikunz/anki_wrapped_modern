@@ -154,6 +154,7 @@ function startStory(){
   $("#dlg-title").textContent = `Anki Wrapped · ${SAMPLE[state.mode].period.label}`;
   setPause(false);
   AWMusic.play(state.opts.music);
+  AWMusic.prepare();
   go(0);
 }
 function go(i){
