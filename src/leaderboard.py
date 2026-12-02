@@ -60,6 +60,48 @@ def detect(addon_manager):
     return None
 
 
+def bonus_for(retention: float) -> float:
+    for limit, bonus in ((85, 1), (70, 0.85), (55, 0.70), (40, 0.55), (25, 0.40), (10, 0.25)):
+        if retention >= limit:
+            return bonus
+    return 0
+
+
+def standing_from_shige(mw):
+    fn = getattr(mw, "shigeAPI_leaderboard_data", None)
+    if not callable(fn):
+        return None
+    try:
+        data, user, ts = fn("response_json"), fn("user_name"), fn("time_stamp")
+    except Exception:
+        return None
+    if not user or not isinstance(data, (list, tuple)) or len(data) < 2 or not isinstance(data[1], (list, tuple)):
+        return None
+    counts, mine = {}, None
+    for item in data[1]:
+        try:
+            name, xp, league = item[0], item[1], item[5]
+        except Exception:
+            continue
+        if not xp:
+            continue
+        counts[league] = counts.get(league, 0) + 1
+        if name == user and mine is None:
+            mine = (league, counts[league], item)
+    if not mine or mine[0] not in LEAGUES:
+        return None
+    league, rank, item = mine
+    try:
+        retention = float(item[4] or 0)
+        days = float(item[7] or 0)
+    except Exception:
+        retention, days = 0.0, 0.0
+    return {"name": league, "rank": rank, "total": counts.get(league, rank), "xp": int(item[1]),
+            "retention": round(retention, 1), "bonus": f"{bonus_for(retention):.2f}",
+            "days": f"{round(days)}%", "minutes": item[2], "reviews": item[3],
+            "syncedAt": ts, "exact": True}
+
+
 def fetch_league(username: str, user_dir: str, api: str = SHIGE_API, timeout: float = 10.0):
     if not username:
         return None

@@ -200,7 +200,7 @@ const CARD = () => [C().good, C().hard, C().easy, C().plum];
 function renderSummary(){
   const d = S.data, u = U(), L = S.lang, mode = d.mode;
   const per = (PERSONA[(d.persona || {}).key] || PERSONA.steady)[L][0];
-  const lg = d.league ? estimateTop(d.league) : null;
+  const lg = d.league ? leagueStanding(d.league) : null;
   const tile = (label, long, short, cls = "") => `<div class="${cls}"><small>${label}</small><b><span class="long">${long}</span><span class="short">${short == null ? long : short}</span></b></div>`;
   const hm = mode === "year" ? (d.heat || []).map(v => `<i class="${v === -1 ? "nx" : v === -2 ? "fu" : "l" + v}"></i>`).join("") : "";
   const top3 = (d.decks || []).slice(0, 3), topPct = top3.length ? Math.max(1, top3[0].pct) : 1;
@@ -214,7 +214,7 @@ function renderSummary(){
     <canvas class="fxc" aria-hidden="true"></canvas>
     <div class="t">${esc(u.sumT(d.profile, d.period.label))}</div>
     ${flipWrap(`<div class="card ${S.card.size}" id="card" style="background:${CARD()[S.card.style]}">
-      <div class="hd">${ppHTML("av")}<div class="nm">${esc(d.profile)}<small>Anki Wrapped · ${esc(d.period.label)}</small></div></div>
+      <div class="hd">${ppHTML("av")}<div class="nm">${esc(d.profile)}<small>Anki Wrapped · ${esc(d.period.label)}</small></div>${lg ? `<div class="rk"><b>${lg.exact ? "#" + lg.rank : "Top " + lg.top + "%"}</b><small>${String(d.league.name).toUpperCase()}</small></div>` : ""}</div>
       <div class="g">
         ${tile(u.reviews, fmt(d.reviews), d.reviews >= 10000 ? (d.reviews / 1000).toFixed(1) + "k" : null)}
         ${tile(u.hours, `${d.time.h}h ${d.time.m}m`, `${d.time.h + (d.time.m >= 30 ? 1 : 0)}h`)}
@@ -223,7 +223,7 @@ function renderSummary(){
         ${tile(u.retention, ret)}
         ${tile(u.bestM(mode), esc(best))}
         ${tile(u.newCards, fmt(d.learned.newCards), null, "x")}
-        ${lg ? tile(u.leagueT(d.league.name), "Top " + lg.top + "%", null, "x") : tile("Again", d.buttons.again + "%", null, "x")}
+        ${lg ? tile(u.leagueT(d.league.name), lg.exact ? "#" + lg.rank + "/" + lg.total : "Top " + lg.top + "%", null, "x") : tile("Again", d.buttons.again + "%", null, "x")}
       </div>
       <div class="per">${esc(per)}</div>
       ${top3.length ? `<div class="dk"><small>${u.topDecks}</small>${top3.map((k,i) => `<div class="dr"><span><em>#${i+1}</em>${deckName(k,i)}</span><b>${k.pct}%</b><i><u style="width:${Math.round(k.pct / topPct * 100)}%"></u></i></div>`).join("")}</div>` : ""}

@@ -267,3 +267,11 @@
   .stk{animation:none}
 }
 .sum>.fxc{position:absolute;left:0;top:0;width:390px;height:844px;pointer-events:none;z-index:7}
+.card .hd .rk{margin-left:auto;flex:none;align-self:flex-start;background:#15131F;color:#F3F1FB;border-radius:10px;padding:5px 8px 4px;text-align:center;box-shadow:2px 2px 0 rgba(0,0,0,.25)}
+.card .hd .rk b{display:block;font-family:var(--f-display);font-weight:900;font-size:16px;line-height:1;letter-spacing:-.03em}
+.card .hd .rk small{display:block;font-family:var(--f-mono);font-size:7px;font-weight:600;letter-spacing:.1em;margin-top:2px;opacity:.8}
+.card.r169 .hd{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.card.r169 .hd .nm{order:3;flex-basis:100%}
+.card.r169 .hd .rk{margin-left:0;align-self:center;padding:3px 6px;border-radius:8px}
+.card.r169 .hd .rk b{font-size:12px}
+.card.r169 .hd .rk small{font-size:6px;margin-top:1px}

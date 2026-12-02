@@ -157,7 +157,8 @@ class WrappedDialog(QDialog):
             "options": {"league": bool(cfg.get("league_opt_in")), "hideDecks": bool(cfg.get("hide_deck_names")),
                         "music": cfg.get("music", "lofi"), "volume": float(cfg.get("music_volume", 0.55)),
                         "sfx": bool(cfg.get("sound_effects", True))},
-            "leaderboard": {"detected": bool(lb), "username": (lb or {}).get("username", "")},
+            "leaderboard": {"detected": bool(lb), "username": (lb or {}).get("username", ""),
+                            "rankReady": bool(lb and leaderboard.standing_from_shige(mw))},
             "customMusic": music,
         }
 
@@ -218,10 +219,15 @@ class WrappedDialog(QDialog):
         self._save_options(req)
         req["deckDepth"] = int(get_cfg().get("deck_group_depth", 2))
         lb = leaderboard.detect(mw.addonManager) if req.get("league") else None
+        standing = leaderboard.standing_from_shige(mw) if lb else None
 
         def op(col):
             data = stats.compute(col, req)
-            if lb and lb.get("username") and data.get("reviews"):
+            if not lb or not data.get("reviews"):
+                return data
+            if standing:
+                data["league"] = {"detected": True, "streak": data["streak"]["current"], **standing}
+            elif lb.get("username"):
                 name = leaderboard.fetch_league(lb["username"], USER_DIR, lb.get("api") or leaderboard.SHIGE_API)
                 if name:
                     data["league"] = {"detected": True, "name": name, "streak": data["streak"]["current"],

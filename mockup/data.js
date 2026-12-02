@@ -26,7 +26,7 @@ window.SAMPLE = {
     nemesis: { front: "粗末", back: "そまつ · crude, shabby; careless", again: 27, deck: "Japanese::Core 2k/6k", leech: "Tagged leech on 14 Jul" },
     persona: { key: "owl" },
     compare: { label: "2025", reviews: +18, time: +22, retention: +1.4 },
-    league: { detected: true, name: "Gamma", xp: 9740, bonus: "1.00", days: "14 / 14", streak: 41, seasonMin: 640, seasonReviews: 2950, seasonDay: 14, seasonLen: 14 }
+    league: { detected: true, name: "Gamma", xp: 9740, bonus: "1.00", days: "14 / 14", streak: 41, seasonMin: 640, seasonReviews: 2950, seasonDay: 14, seasonLen: 14, rank: 3, total: 41, retention: 91.2 }
   },
   month: {
     mode: "month", profile: "User 1", initials: "U1",
@@ -55,7 +55,7 @@ window.SAMPLE = {
     nemesis: { front: "Digoksin", back: "Mekanisme kerja? · inhibisi Na⁺/K⁺-ATPase", again: 9, deck: "Kedokteran::Farmakologi", leech: "6 lapses total" },
     persona: { key: "monk" },
     compare: { label: "October", reviews: -5, time: +3, retention: +0.9 },
-    league: { detected: true, name: "Gamma", xp: 9740, bonus: "1.00", days: "14 / 14", streak: 41, seasonMin: 640, seasonReviews: 2950, seasonDay: 14, seasonLen: 14 }
+    league: { detected: true, name: "Gamma", xp: 9740, bonus: "1.00", days: "14 / 14", streak: 41, seasonMin: 640, seasonReviews: 2950, seasonDay: 14, seasonLen: 14, rank: 3, total: 41, retention: 91.2 }
   }
 };
 

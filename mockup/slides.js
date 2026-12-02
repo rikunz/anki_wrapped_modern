@@ -47,7 +47,8 @@ const T = {
     nem: ["Every learner has a nemesis.","Yours kept coming back.","Meet your most-missed card:"],
     pers: ["We studied how you study.","Patterns don't lie.","You are…"],
     league: ["Leaderboard add-on found.","Let's check the league table.","This season you're in…"],
-    lg: { xp:"Season XP (local)", bonus:"Retention bonus", days:"Days studied", streak:"Leaderboard streak", lgName:"LEAGUE", top:"≈ Top", you:"YOU",
+    lg: { rank:"Your rank", of:(n, l) => `of ${n} in the ${l} league`, synced:"From your latest Anki Leaderboard sync.", xpExact:"Season XP", retL:"Retention",
+      xp:"Season XP (local)", bonus:"Retention bonus", days:"Days studied", streak:"Leaderboard streak", lgName:"LEAGUE", top:"≈ Top", you:"YOU",
       zone:{ promo:"Promotion zone · top 20%", safe:"Safe zone · middle of the table", releg:"Bottom 20% · relegation risk" }, axL:"bottom 20%", axR:"top 20%",
       note:"Estimated from your season XP against a reference curve. Not the official server rank." },
     eyes: { active:"Active days", streak:"Longest streak", reviews:"Total reviews", time:"Time studied", buttons:"Answer buttons", peak: m => m === "year" ? "Best month" : "Best week", day:"Biggest day", decks:"Top decks", learned:"New cards", nem:"Your nemesis", pers:"Study persona", league:"Anki Leaderboard" },
@@ -76,7 +77,8 @@ const T = {
     nem: ["Setiap pelajar punya musuh bebuyutan.","Punyamu terus kembali.","Kenalan dengan kartu paling sering salah:"],
     pers: ["Kami pelajari caramu belajar.","Pola tidak bohong.","Kamu adalah…"],
     league: ["Add-on Leaderboard ditemukan.","Cek tabel liga dulu.","Musim ini kamu ada di…"],
-    lg: { xp:"XP musim (lokal)", bonus:"Bonus retensi", days:"Hari belajar", streak:"Streak leaderboard", lgName:"LIGA", top:"≈ Top", you:"KAMU",
+    lg: { rank:"Peringkatmu", of:(n, l) => `dari ${n} di liga ${l}`, synced:"Dari sync Anki Leaderboard terakhirmu.", xpExact:"XP musim", retL:"Retensi",
+      xp:"XP musim (lokal)", bonus:"Bonus retensi", days:"Hari belajar", streak:"Streak leaderboard", lgName:"LIGA", top:"≈ Top", you:"KAMU",
       zone:{ promo:"Zona promosi · top 20%", safe:"Zona aman · tengah klasemen", releg:"20% terbawah · rawan turun" }, axL:"20% bawah", axR:"20% atas",
       note:"Perkiraan dari XP musim kamu dibanding kurva referensi. Bukan rank resmi server." },
     eyes: { active:"Hari aktif", streak:"Streak terpanjang", reviews:"Total review", time:"Waktu belajar", buttons:"Tombol jawaban", peak: m => m === "year" ? "Bulan terbaik" : "Minggu terbaik", day:"Hari tersibuk", decks:"Deck teratas", learned:"Kartu baru", nem:"Musuh bebuyutan", pers:"Persona belajar", league:"Anki Leaderboard" },
@@ -108,6 +110,14 @@ function estimateTop(lg){
   return { top, zone: top <= 20 ? "promo" : top >= 80 ? "releg" : "safe", projected: Math.round(xp) };
 }
 window.estimateTop = estimateTop;
+function leagueStanding(lg){
+  if (lg && lg.rank && lg.total) {
+    const top = Math.max(1, Math.ceil(lg.rank / lg.total * 100));
+    return { top, zone: top <= 20 ? "promo" : top >= 80 ? "releg" : "safe", rank: lg.rank, total: lg.total, exact: true };
+  }
+  return { ...estimateTop(lg), exact: false };
+}
+window.leagueStanding = leagueStanding;
 
 window.flipWrap = function(front, d){
   const pl = String(d.period.label).split(" ");
@@ -312,12 +322,16 @@ window.buildStories = function(d, lang, opts){
     stk("?", C.plum, 260, 640, 12, 2) });
 
   if (d.league && d.league.detected && opts.league) {
-    const est = estimateTop(d.league), G = { Alpha:"Α", Beta:"Β", Gamma:"Γ", Delta:"Δ" }[d.league.name] || "?";
+    const est = leagueStanding(d.league), G = { Alpha:"Α", Beta:"Β", Gamma:"Γ", Delta:"Δ" }[d.league.name] || "?";
+    const headline = est.exact
+      ? `<div class="unit" style="margin:0">${t.lg.rank}</div><div class="big md">#${count(est.rank,{dur:1})}</div><div class="sub" style="margin-top:6px;font-size:14px">${t.lg.of(est.total, d.league.name)}<br><b>Top ${est.top}%</b> · ${t.lg.zone[est.zone].split(" · ")[0]}</div>`
+      : `<div class="unit" style="margin:0">${t.lg.top}</div><div class="big md">${count(est.top,{dur:1})}%</div><div class="sub" style="margin-top:6px;font-size:14px">${t.lg.zone[est.zone]}</div>`;
+    const tile2 = est.exact ? `<div><small>${t.lg.retL}</small><b>${d.league.retention}%</b></div>` : `<div><small>${t.lg.bonus}</small><b>×${d.league.bonus}</b></div>`;
     S.push({ id:"league", bg:C.easy, dark:true, dur:9.5, render: () =>
     `<div class="c">${teaser(t.eyes.league, t.league)}` +
-    rev(`<div class="lgrow"><div class="badge sm"><div><div class="gl">${G}</div><small>${d.league.name.toUpperCase()} ${t.lg.lgName}</small></div></div><div><div class="unit" style="margin:0">${t.lg.top}</div><div class="big md">${count(est.top,{dur:1})}%</div><div class="sub" style="margin-top:6px;font-size:14px">${t.lg.zone[est.zone]}</div></div></div>`) +
-    rev(`<div class="zone"><b class="z1"></b><b class="z2"></b><b class="z3"></b><i style="left:${(100 - est.top).toFixed(1)}%;animation-delay:${(R+0.8).toFixed(2)}s">${t.lg.you}</i></div><div class="zone-ax"><span>${t.lg.axL}</span><span>${t.lg.axR}</span></div><div class="sub" style="font-size:12px;opacity:.85;margin-top:8px">${t.lg.note}</div>`, 0.6) +
-    rev(`<div class="kv" style="margin-top:16px"><div><small>${t.lg.xp}</small><b>${fmt(d.league.xp)}</b></div><div><small>${t.lg.bonus}</small><b>×${d.league.bonus}</b></div><div><small>${t.lg.days}</small><b>${d.league.days}</b></div><div><small>${t.lg.streak}</small><b>${d.league.streak}</b></div></div>`, 1.2) + `</div>` });
+    rev(`<div class="lgrow"><div class="badge sm"><div><div class="gl">${G}</div><small>${d.league.name.toUpperCase()} ${t.lg.lgName}</small></div></div><div>${headline}</div></div>`) +
+    rev(`<div class="zone"><b class="z1"></b><b class="z2"></b><b class="z3"></b><i style="left:${(100 - est.top).toFixed(1)}%;animation-delay:${(R+0.8).toFixed(2)}s">${t.lg.you}</i></div><div class="zone-ax"><span>${t.lg.axL}</span><span>${t.lg.axR}</span></div><div class="sub" style="font-size:12px;opacity:.85;margin-top:8px">${est.exact ? t.lg.synced : t.lg.note}</div>`, 0.6) +
+    rev(`<div class="kv" style="margin-top:16px"><div><small>${est.exact ? t.lg.xpExact : t.lg.xp}</small><b>${fmt(d.league.xp)}</b></div>${tile2}<div><small>${t.lg.days}</small><b>${d.league.days}</b></div><div><small>${t.lg.streak}</small><b>${d.league.streak}</b></div></div>`, 1.2) + `</div>` });
   }
 
   S.push({ id:"summary", bg:C.ink, dark:true, dur:Infinity, inBar:true, summary:true, render: () => "" });
