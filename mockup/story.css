@@ -276,3 +276,5 @@
 .card.r169 .hd .rk b{font-size:12px}
 .card.r169 .hd .rk small{font-size:6px;margin-top:1px}
 .toast-s{width:max-content;max-width:340px;text-align:center;border-radius:14px;line-height:1.4}
+.card .hd .rk.wide b{font-size:12.5px}
+.card .hd .rk.wide{padding:5px 6px 4px}

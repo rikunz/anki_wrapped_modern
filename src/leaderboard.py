@@ -102,6 +102,47 @@ def standing_from_shige(mw):
             "syncedAt": ts, "exact": True}
 
 
+SCOPES = {0: "global", 1: "friends", 2: "country", 3: "group", 4: "league"}
+SCOPE_NAMES = {"global": "Global", "friends": "Friends", "country": "Country", "group": "Group", "league": "League"}
+
+
+def standing_from_board(addon_manager, folder: str, username: str):
+    if not folder or not username:
+        return None
+    try:
+        cfg = addon_manager.getConfig(folder) or {}
+    except Exception:
+        return None
+    rows = cfg.get("homescreen_data") or []
+    scope = SCOPES.get(cfg.get("tab"), "global")
+    total, mine = 0, None
+    for row in rows:
+        try:
+            rank, name = int(row[0]), str(row[1]).split(" |")[0]
+        except Exception:
+            continue
+        total = max(total, rank)
+        if mine is None and name == username:
+            mine = row
+    if not mine:
+        return None
+    out = {"scope": scope, "name": SCOPE_NAMES[scope], "rank": int(mine[0]), "total": total,
+           "sortby": cfg.get("sortby"), "exact": True, "source": "board"}
+    try:
+        if scope == "league" and len(mine) >= 7:
+            retention = float(mine[5] or 0)
+            out.update(xp=int(mine[2] or 0), minutes=mine[3], reviews=mine[4], retention=round(retention, 1),
+                       days=f"{round(float(mine[6] or 0))}%", bonus=f"{bonus_for(retention):.2f}")
+        elif len(mine) >= 8:
+            out["board"] = {"cards": int(mine[2] or 0), "minutes": round(float(mine[3] or 0)),
+                            "streak": int(mine[4] or 0), "retention": round(float(mine[6] or 0), 1)}
+        else:
+            return None
+    except Exception:
+        return None
+    return out
+
+
 def save_standing(user_dir: str, username: str, standing: dict) -> None:
     try:
         os.makedirs(user_dir, exist_ok=True)

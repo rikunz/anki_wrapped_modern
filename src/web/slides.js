@@ -47,7 +47,11 @@ const T = {
     nem: ["Every learner has a nemesis.","Yours kept coming back.","Meet your most-missed card:"],
     pers: ["We studied how you study.","Patterns don't lie.","You are…"],
     league: ["Leaderboard add-on found.","Let's check the league table.","This season you're in…"],
-    lg: { rank:"Your rank", of:(n, l) => `of ${n} in the ${l} league`, synced:"From your latest Anki Leaderboard sync.", xpExact:"Season XP", retL:"Retention",
+    leagueBoard: ["Leaderboard add-on found.","Let's check the board.","Here's where you stand…"],
+    lg: { rank:"Your rank", of:(n, l) => `of ${fmt(n)} in the ${l} league`, synced:"From your latest Anki Leaderboard sync.", xpExact:"Season XP", retL:"Retention",
+      ofBoard:(n, l) => `of ${fmt(n)} on the ${l}`, scope:{ global:"global board", friends:"friends board", country:"country board", group:"group board" },
+      badge:{ global:"GLOBAL", friends:"FRIENDS", country:"COUNTRY", group:"GROUP" }, boardNote:"From the Anki Leaderboard board on your Decks screen.",
+      today:"Cards today", minToday:"Minutes today",
       xp:"Season XP (local)", bonus:"Retention bonus", days:"Days studied", streak:"Leaderboard streak", lgName:"LEAGUE", top:"≈ Top", you:"YOU",
       zone:{ promo:"Promotion zone · top 20%", safe:"Safe zone · middle of the table", releg:"Bottom 20% · relegation risk" }, axL:"bottom 20%", axR:"top 20%",
       note:"Estimated from your season XP against a reference curve. Not the official server rank." },
@@ -77,7 +81,11 @@ const T = {
     nem: ["Setiap pelajar punya musuh bebuyutan.","Punyamu terus kembali.","Kenalan dengan kartu paling sering salah:"],
     pers: ["Kami pelajari caramu belajar.","Pola tidak bohong.","Kamu adalah…"],
     league: ["Add-on Leaderboard ditemukan.","Cek tabel liga dulu.","Musim ini kamu ada di…"],
-    lg: { rank:"Peringkatmu", of:(n, l) => `dari ${n} di liga ${l}`, synced:"Dari sync Anki Leaderboard terakhirmu.", xpExact:"XP musim", retL:"Retensi",
+    leagueBoard: ["Add-on Leaderboard ditemukan.","Cek papan peringkatnya.","Ini posisimu…"],
+    lg: { rank:"Peringkatmu", of:(n, l) => `dari ${fmt(n)} di liga ${l}`, synced:"Dari sync Anki Leaderboard terakhirmu.", xpExact:"XP musim", retL:"Retensi",
+      ofBoard:(n, l) => `dari ${fmt(n)} di ${l}`, scope:{ global:"papan global", friends:"papan teman", country:"papan negara", group:"papan grup" },
+      badge:{ global:"GLOBAL", friends:"TEMAN", country:"NEGARA", group:"GRUP" }, boardNote:"Dari papan Anki Leaderboard di layar Decks.",
+      today:"Kartu hari ini", minToday:"Menit hari ini",
       xp:"XP musim (lokal)", bonus:"Bonus retensi", days:"Hari belajar", streak:"Streak leaderboard", lgName:"LIGA", top:"≈ Top", you:"KAMU",
       zone:{ promo:"Zona promosi · top 20%", safe:"Zona aman · tengah klasemen", releg:"20% terbawah · rawan turun" }, axL:"20% bawah", axR:"20% atas",
       note:"Perkiraan dari XP musim kamu dibanding kurva referensi. Bukan rank resmi server." },
@@ -322,16 +330,22 @@ window.buildStories = function(d, lang, opts){
     stk("?", C.plum, 260, 640, 12, 2) });
 
   if (d.league && d.league.detected && opts.league) {
-    const est = leagueStanding(d.league), G = { Alpha:"Α", Beta:"Β", Gamma:"Γ", Delta:"Δ" }[d.league.name] || "?";
+    const lg = d.league, scope = lg.scope || "league", isLeague = scope === "league", est = leagueStanding(lg);
+    const G = isLeague ? ({ Alpha:"Α", Beta:"Β", Gamma:"Γ", Delta:"Δ" }[lg.name] || "Λ") : "#";
+    const badgeLabel = isLeague ? `${String(lg.name).toUpperCase()} ${t.lg.lgName}` : t.lg.badge[scope];
+    const where = isLeague ? t.lg.of(est.total, lg.name) : t.lg.ofBoard(est.total, t.lg.scope[scope]);
     const headline = est.exact
-      ? `<div class="unit" style="margin:0">${t.lg.rank}</div><div class="big md">#${count(est.rank,{dur:1})}</div><div class="sub" style="margin-top:6px;font-size:14px">${t.lg.of(est.total, d.league.name)}<br><b>Top ${est.top}%</b> · ${t.lg.zone[est.zone].split(" · ")[0]}</div>`
+      ? `<div class="unit" style="margin:0">${t.lg.rank}</div><div class="big md" style="font-size:${est.rank >= 10000 ? 36 : est.rank >= 1000 ? 44 : 54}px">#${count(est.rank,{dur:1})}</div><div class="sub" style="margin-top:6px;font-size:14px">${where}<br><b>Top ${est.top}%</b> · ${t.lg.zone[est.zone].split(" · ")[0]}</div>`
       : `<div class="unit" style="margin:0">${t.lg.top}</div><div class="big md">${count(est.top,{dur:1})}%</div><div class="sub" style="margin-top:6px;font-size:14px">${t.lg.zone[est.zone]}</div>`;
-    const tile2 = est.exact ? `<div><small>${t.lg.retL}</small><b>${d.league.retention}%</b></div>` : `<div><small>${t.lg.bonus}</small><b>×${d.league.bonus}</b></div>`;
+    const kv = lg.board
+      ? [[t.lg.today, fmt(lg.board.cards)], [t.lg.minToday, fmt(lg.board.minutes)], [t.lg.retL, lg.board.retention + "%"], [t.lg.streak, fmt(lg.board.streak)]]
+      : [[est.exact ? t.lg.xpExact : t.lg.xp, fmt(lg.xp || 0)], est.exact ? [t.lg.retL, lg.retention + "%"] : [t.lg.bonus, "×" + lg.bonus], [t.lg.days, lg.days], [t.lg.streak, lg.streak]];
+    const note = !est.exact ? t.lg.note : lg.source === "board" ? t.lg.boardNote : t.lg.synced;
     S.push({ id:"league", bg:C.easy, dark:true, dur:9.5, render: () =>
-    `<div class="c">${teaser(t.eyes.league, t.league)}` +
-    rev(`<div class="lgrow"><div class="badge sm"><div><div class="gl">${G}</div><small>${d.league.name.toUpperCase()} ${t.lg.lgName}</small></div></div><div>${headline}</div></div>`) +
-    rev(`<div class="zone"><b class="z1"></b><b class="z2"></b><b class="z3"></b><i style="left:${(100 - est.top).toFixed(1)}%;animation-delay:${(R+0.8).toFixed(2)}s">${t.lg.you}</i></div><div class="zone-ax"><span>${t.lg.axL}</span><span>${t.lg.axR}</span></div><div class="sub" style="font-size:12px;opacity:.85;margin-top:8px">${est.exact ? t.lg.synced : t.lg.note}</div>`, 0.6) +
-    rev(`<div class="kv" style="margin-top:16px"><div><small>${est.exact ? t.lg.xpExact : t.lg.xp}</small><b>${fmt(d.league.xp)}</b></div>${tile2}<div><small>${t.lg.days}</small><b>${d.league.days}</b></div><div><small>${t.lg.streak}</small><b>${d.league.streak}</b></div></div>`, 1.2) + `</div>` });
+    `<div class="c">${teaser(t.eyes.league, isLeague ? t.league : t.leagueBoard)}` +
+    rev(`<div class="lgrow"><div class="badge sm"><div><div class="gl">${G}</div><small>${badgeLabel}</small></div></div><div>${headline}</div></div>`) +
+    rev(`<div class="zone"><b class="z1"></b><b class="z2"></b><b class="z3"></b><i style="left:${(100 - est.top).toFixed(1)}%;animation-delay:${(R+0.8).toFixed(2)}s">${t.lg.you}</i></div><div class="zone-ax"><span>${t.lg.axL}</span><span>${t.lg.axR}</span></div><div class="sub" style="font-size:12px;opacity:.85;margin-top:8px">${note}</div>`, 0.6) +
+    rev(`<div class="kv" style="margin-top:16px">${kv.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("")}</div>`, 1.2) + `</div>` });
   }
 
   S.push({ id:"summary", bg:C.ink, dark:true, dur:Infinity, inBar:true, summary:true, render: () => "" });

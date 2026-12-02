@@ -227,8 +227,12 @@ class WrappedDialog(QDialog):
                 status = "exact"
                 leaderboard.save_standing(USER_DIR, user, standing)
             else:
-                standing = leaderboard.load_standing(USER_DIR, user)
-                status = "cached" if standing else "pending"
+                standing = leaderboard.standing_from_board(mw.addonManager, lb.get("folder"), user)
+                if standing:
+                    status = "board"
+                else:
+                    standing = leaderboard.load_standing(USER_DIR, user)
+                    status = "cached" if standing else "pending"
 
         def op(col):
             data = stats.compute(col, req)
