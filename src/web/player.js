@@ -202,6 +202,7 @@ function renderSummary(){
   el.className = "sum live intro";
   el.innerHTML = `
     <div class="sum-bg" aria-hidden="true">${decor()}</div>
+    <canvas class="fxc" aria-hidden="true"></canvas>
     <div class="t">${esc(u.sumT(d.profile, d.period.label))}</div>
     ${flipWrap(`<div class="card ${S.card.size}" id="card" style="background:${CARD()[S.card.style]}">
       <div class="hd">${ppHTML("av")}<div class="nm">${esc(d.profile)}<small>Anki Wrapped · ${esc(d.period.label)}</small></div></div>
@@ -226,6 +227,7 @@ function renderSummary(){
   stage.appendChild(el);
   const tap = stage.querySelector(".tap"); if (tap) tap.remove();
   if (S.opts.sfx !== false) AWMusic.reveal(reduced);
+  if (!reduced) AWFX.run(el.querySelector(".fxc"), { paused: () => S.paused });
   const card = el.querySelector("#card");
   el.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { S.card.style = +b.dataset.style; card.style.background = CARD()[S.card.style]; el.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   el.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { S.card.size = b.dataset.size; card.className = "card " + S.card.size; el.querySelectorAll("[data-size]").forEach(x => x.setAttribute("aria-pressed", x === b)); });

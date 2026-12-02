@@ -25,33 +25,86 @@ const hat = (t, v = 0.12, open = false) => hit(t, 7000, 0.5, open ? 0.22 : 0.05,
 function keys(notes, t, dur, v = 0.09, cutoff = 1600){ notes.forEach((n, i) => { voice("triangle", mtof(n), t + i * 0.012, dur, v, cutoff); voice("sine", mtof(n + 12), t + i * 0.012, dur * 0.6, v * 0.35, 3000); }); }
 function pad(notes, t, dur, v = 0.05){ notes.forEach(n => { [-6, 6].forEach(dt => { const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = "sawtooth"; o.frequency.value = mtof(n); o.detune.value = dt; lp.type = "lowpass"; lp.frequency.value = 900; o.connect(lp); lp.connect(g); g.connect(master); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + 0.1); }); }); }
 
-function nz(t, dur, type, f0, f1, q, peak){
+let verb = null;
+function wetBus(){
+  if (verb) return verb;
+  const conv = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 2.4), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const ch = ir.getChannelData(c); for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  conv.buffer = ir;
+  const g = ctx.createGain(); g.gain.value = 0.5; conv.connect(g); g.connect(comp);
+  return (verb = conv);
+}
+function bus(pan = 0, wet = 0){
+  const p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+  if (p.pan) p.pan.value = Math.max(-1, Math.min(1, pan));
+  p.connect(fx);
+  if (wet > 0) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w); w.connect(wetBus()); }
+  return p;
+}
+function nz(t, dur, type, f0, f1, q, peak, dest = fx, atk = 0.45){
   const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = noise; s.loop = true; b.type = type; b.Q.value = q;
   b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  s.connect(b); b.connect(g); g.connect(fx);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.start(t); s.stop(t + dur + 0.05);
+  s.connect(b); b.connect(g); g.connect(dest);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + Math.max(0.001, dur * atk)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
 }
-function sweep(type, f0, f1, t, dur, peak, a = 0.005){
+function sweep(type, f0, f1, t, dur, peak, a = 0.005, dest = fx){
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  o.connect(g); g.connect(fx);
+  o.connect(g); g.connect(dest);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.start(t); o.stop(t + dur + 0.05);
+}
+function bang(t, pan = 0, big = false){
+  const d = bus(pan, 0.55), k = big ? 1.25 : 1;
+  nz(t, 0.05, "highpass", 2600, 2000, 0.7, 0.9 * k, d, 0.05);
+  nz(t, big ? 1.1 : 0.85, "lowpass", 2400, 140, 0.6, 0.75 * k, d, 0.04);
+  sweep("sine", 95, 30, t, big ? 1.0 : 0.75, 0.9 * k, 0.004, d);
+  for (let i = 0; i < 16; i++) {
+    nz(t + 0.18 + Math.random() * 0.9, 0.02, "highpass", 4500 + Math.random() * 3000, 4000, 0.5, 0.05 + Math.random() * 0.12, bus(pan + (Math.random() - 0.5) * 0.8, 0.3), 0.1);
+  }
+}
+function whistle(t, dur, pan){
+  const d = bus(pan, 0.4);
+  sweep("sine", 480, 1800, t, dur, 0.06, dur * 0.8, d);
+  nz(t, dur, "bandpass", 2000, 4500, 3, 0.05, d, 0.8);
+}
+function pop(t){
+  const d = bus(0, 0.35);
+  nz(t, 0.07, "highpass", 1400, 1200, 0.7, 1, d, 0.02);
+  sweep("sine", 240, 55, t, 0.12, 0.7, 0.002, d);
+  nz(t + 0.03, 0.5, "bandpass", 5200, 3000, 0.8, 0.12, d, 0.2);
+}
+function fanfare(t){
+  const stab = (notes, tt, dur, v) => {
+    const d = bus(0, 0.35);
+    notes.forEach(n => [-7, 7].forEach(det => {
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = "sawtooth"; o.frequency.value = mtof(n); o.detune.value = det; f.type = "lowpass"; f.Q.value = 2;
+      f.frequency.setValueAtTime(700, tt); f.frequency.exponentialRampToValueAtTime(3200, tt + 0.06); f.frequency.exponentialRampToValueAtTime(1300, tt + dur);
+      o.connect(f); f.connect(g); g.connect(d);
+      g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(v, tt + 0.02); g.gain.setValueAtTime(v, tt + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, tt + dur);
+      o.start(tt); o.stop(tt + dur + 0.05);
+    }));
+  };
+  stab([55, 59, 62, 67], t, 0.14, 0.035);
+  stab([60, 64, 67, 72, 76], t + 0.16, 0.9, 0.04);
 }
 const SFX = {
   whoosh: (t, d = 0.45) => nz(t, d, "bandpass", 300, 2600, 1.4, 0.35),
   thud: t => { sweep("sine", 120, 42, t, 0.28, 0.9); nz(t, 0.06, "lowpass", 1600, 400, 0.7, 0.35); },
   riser: (t, d = 0.7) => { nz(t, d, "bandpass", 500, 5200, 2, 0.22); sweep("triangle", 220, 880, t, d, 0.1, d * 0.9); },
-  boom: t => { sweep("sine", 160, 36, t, 0.9, 1); nz(t, 0.5, "lowpass", 2200, 180, 0.8, 0.55); nz(t, 1.3, "highpass", 6000, 4000, 0.5, 0.16); },
-  sparkle: t => [84, 88, 91, 96, 100].forEach((n, i) => { voice("sine", mtof(n), t + i * 0.055, 0.7, 0.12, 9000, fx); voice("triangle", mtof(n + 12), t + i * 0.055, 0.35, 0.04, 9000, fx); })
+  boom: t => { pop(t); bang(t, 0, true); },
+  pop, bang, whistle, fanfare,
+  rustle: (t, d = 2.5) => nz(t, d, "bandpass", 7000, 5000, 0.6, 0.05, bus(0, 0.2), 0.3),
+  sparkle: t => [84, 88, 91, 96, 100].forEach((n, i) => { voice("sine", mtof(n), t + i * 0.055, 0.7, 0.07, 9000, fx); voice("triangle", mtof(n + 12), t + i * 0.055, 0.35, 0.025, 9000, fx); })
 };
 function duck(t){
   if (!master || !cur || el) return;
   master.gain.cancelScheduledValues(t);
-  master.gain.setTargetAtTime(vol * 0.3, t, 0.04);
-  master.gain.setTargetAtTime(vol, t + 0.9, 0.35);
+  master.gain.setTargetAtTime(vol * 0.25, t, 0.04);
+  master.gain.setTargetAtTime(vol, t + 2.4, 0.5);
 }
 
 const CH = {
@@ -132,7 +185,14 @@ const API = {
     const t = ctx.currentTime + 0.02;
     if (light) { SFX.sparkle(t + 0.1); return; }
     SFX.whoosh(t, 0.5); SFX.thud(t + 0.45); SFX.riser(t + 0.55, 0.7); SFX.whoosh(t + 1.25, 0.55);
-    duck(t + 1.85); SFX.boom(t + 1.9); SFX.sparkle(t + 1.95);
+    duck(t + 1.85);
+    pop(t + 1.9); bang(t + 1.9, 0, true); fanfare(t + 1.93); SFX.sparkle(t + 2.05);
+    (window.AW_SHOW || []).forEach(f => {
+      const pan = (f.x / 195 - 1) * 0.8;
+      if (f.launch) whistle(t + f.t - 0.45, 0.45, pan);
+      bang(t + f.t, pan, !!f.big);
+    });
+    SFX.rustle(t + 2.1, 2.6);
   }
 };
 window.AWMusic = API;

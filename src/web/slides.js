@@ -125,6 +125,112 @@ window.flipWrap = function(front, d){
     `</div></div><div class="fx" aria-hidden="true">${fx}</div></div>`;
 };
 
+const SHOW = [
+  { t: 2.0,  x: 66,  y: 140, c: [C.hard, C.again], n: 40 },
+  { t: 2.25, x: 324, y: 180, c: [C.good, C.paper], n: 40 },
+  { t: 2.6,  x: 84,  y: 640, c: [C.easy, C.plum], n: 36, launch: true },
+  { t: 2.9,  x: 306, y: 615, c: [C.again, C.hard], n: 36, launch: true },
+  { t: 3.3,  x: 196, y: 96,  c: [C.plum, C.good], n: 44, launch: true, big: true }
+];
+window.AW_SHOW = SHOW;
+
+window.AWFX = {
+  run(canvas, opts = {}){
+    const W = 390, H = 844, K = 2;
+    canvas.width = W * K; canvas.height = H * K;
+    const g = canvas.getContext("2d");
+    g.scale(K, K);
+    const R = (a, b) => a + Math.random() * (b - a);
+    const pal = [C.again, C.hard, C.good, C.easy, C.plum, C.paper];
+    const sparks = [], flashes = [], rockets = [], papers = [];
+    let t = 0, last = performance.now(), si = 0;
+
+    const burst = f => {
+      const n = Math.round(f.n * (f.big ? 1.3 : 1));
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2 + R(-0.08, 0.08), sp = R(90, f.big ? 280 : 210);
+        sparks.push({ x: f.x, y: f.y, px: f.x, py: f.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: R(1, 1.6), age: 0, c: f.c[i % 2], tw: Math.random() < 0.35 });
+      }
+      flashes.push({ x: f.x, y: f.y, age: 0, r: f.big ? 70 : 50 });
+    };
+    for (let i = 0; i < 150; i++) {
+      papers.push({ at: 2.05 + Math.random() * 0.9, x: R(-10, W + 10), y: R(-160, -10), vx: R(-25, 25), vy: R(40, 120),
+        w: R(6, 11), h: R(4, 7), rot: R(0, 6.28), spin: R(-6, 6), flip: R(4, 11), ph: R(0, 6.28), sway: R(10, 40), c: pal[i % pal.length] });
+    }
+
+    function frame(now){
+      if (!canvas.isConnected) return;
+      let dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (opts.paused && opts.paused()) dt = 0;
+      t += dt;
+      while (si < SHOW.length && t >= SHOW[si].t - (SHOW[si].launch ? 0.45 : 0)) {
+        const f = SHOW[si++];
+        if (f.launch) rockets.push({ f, age: 0 }); else burst(f);
+      }
+      g.clearRect(0, 0, W, H);
+      g.globalCompositeOperation = "lighter";
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.age += dt;
+        const p = Math.min(1, r.age / 0.45), e = 1 - Math.pow(1 - p, 3);
+        const x = r.f.x + Math.sin(p * 9) * 3, y = H + 10 + (r.f.y - H - 10) * e;
+        g.globalAlpha = 1; g.fillStyle = "#FFF0C8";
+        g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill();
+        sparks.push({ x, y, px: x, py: y, vx: R(-15, 15), vy: R(20, 60), life: 0.35, age: 0, c: "#FFD98A", small: true });
+        if (p >= 1) { burst(r.f); rockets.splice(i, 1); }
+      }
+      g.lineCap = "round";
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const q = sparks[i];
+        q.age += dt;
+        if (q.age >= q.life) { sparks.splice(i, 1); continue; }
+        q.px = q.x; q.py = q.y;
+        const drag = Math.pow(0.28, dt);
+        q.vx *= drag; q.vy = q.vy * drag + 150 * dt;
+        q.x += q.vx * dt; q.y += q.vy * dt;
+        let a = 1 - q.age / q.life;
+        a *= a;
+        if (q.tw && q.age > q.life * 0.5 && Math.random() < 0.5) a *= 0.25;
+        const tx = q.px - (q.x - q.px) * 2, ty = q.py - (q.y - q.py) * 2;
+        g.globalAlpha = a; g.strokeStyle = q.c; g.lineWidth = q.small ? 1.4 : 3.2;
+        g.beginPath(); g.moveTo(tx, ty); g.lineTo(q.x, q.y); g.stroke();
+        if (!q.small) {
+          g.globalAlpha = a * 0.75; g.strokeStyle = "#FFFFFF"; g.lineWidth = 1.1;
+          g.beginPath(); g.moveTo(tx, ty); g.lineTo(q.x, q.y); g.stroke();
+        }
+      }
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const f = flashes[i];
+        f.age += dt;
+        const p = f.age / 0.3;
+        if (p >= 1) { flashes.splice(i, 1); continue; }
+        const rad = f.r * (0.5 + p), gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, rad);
+        gr.addColorStop(0, `rgba(255,255,255,${0.9 * (1 - p)})`); gr.addColorStop(1, "rgba(255,255,255,0)");
+        g.globalAlpha = 1; g.fillStyle = gr;
+        g.beginPath(); g.arc(f.x, f.y, rad, 0, 7); g.fill();
+      }
+      g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+      let falling = 0;
+      for (const p of papers) {
+        if (t < p.at) { falling++; continue; }
+        if (p.y > H + 20) continue;
+        falling++;
+        p.vy = Math.min(p.vy + 70 * dt, 170);
+        p.y += p.vy * dt;
+        p.x += (p.vx + Math.sin(t * 2.2 + p.ph) * p.sway) * dt;
+        p.rot += p.spin * dt;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.cos(t * p.flip + p.ph));
+        g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        g.restore();
+      }
+      if (falling || sparks.length || rockets.length || flashes.length || si < SHOW.length) requestAnimationFrame(frame);
+      else g.clearRect(0, 0, W, H);
+    }
+    requestAnimationFrame(frame);
+  }
+};
+
 window.buildStories = function(d, lang, opts){
   const t = T[lang], m = d.mode, yr = m === "year";
   const pl = String(d.period.label).split(" ");
