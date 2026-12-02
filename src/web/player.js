@@ -11,6 +11,7 @@ const UI = {
     league:"Show my Leaderboard league", leagueSub: u => `Leaderboard add-on found${u ? ` (${u})` : ""}. Sends your username once to its server. Top % is an estimate.`,
     leagueMissing:"Install the Anki Leaderboard add-on to show your league.",
     hide:"Hide deck names on the share card", hideSub:"Shows “Deck 1, Deck 2…” instead",
+    sfx:"Sound effects", sfxSub:"Card flip and reveal sounds on the last screen",
     music:"Music", musicSub:"Generated live inside Anki. Put your own mp3/ogg in the add-on's user_files/music folder to add tracks.", off:"Music off",
     go:"Unwrap", pp:"Profile picture", ppName:"Display name", ppUpload:"Upload photo", ppChange:"Change photo", ppColor:"Initials color",
     ppHint:"Saved in the add-on folder. Pick a color to switch back to initials.",
@@ -22,6 +23,7 @@ const UI = {
     league:"Tampilkan liga Leaderboard", leagueSub: u => `Add-on Leaderboard terdeteksi${u ? ` (${u})` : ""}. Username dikirim sekali ke servernya. Top % adalah perkiraan.`,
     leagueMissing:"Pasang add-on Anki Leaderboard untuk menampilkan liga.",
     hide:"Sembunyikan nama deck di kartu share", hideSub:"Ditulis “Deck 1, Deck 2…”",
+    sfx:"Efek suara", sfxSub:"Suara kartu dibalik dan efek reveal di layar terakhir",
     music:"Musik", musicSub:"Dibuat langsung di dalam Anki. Taruh mp3/ogg sendiri di folder user_files/music add-on untuk menambah lagu.", off:"Tanpa musik",
     go:"Buka", pp:"Foto profil", ppName:"Nama tampilan", ppUpload:"Unggah foto", ppChange:"Ganti foto", ppColor:"Warna inisial",
     ppHint:"Disimpan di folder add-on. Pilih warna untuk kembali ke inisial.",
@@ -75,6 +77,7 @@ function openLauncher(){
     </div></div>
     <label class="opt"><input type="checkbox" id="o-league" ${S.opts.league && I.leaderboard.detected ? "checked" : ""} ${I.leaderboard.detected ? "" : "disabled"}><span>${u.league}<small>${I.leaderboard.detected ? esc(u.leagueSub(I.leaderboard.username)) : u.leagueMissing}</small></span></label>
     <label class="opt"><input type="checkbox" id="o-hide" ${S.opts.hideDecks ? "checked" : ""}><span>${u.hide}<small>${u.hideSub}</small></span></label>
+    <label class="opt"><input type="checkbox" id="o-sfx" ${S.opts.sfx !== false ? "checked" : ""}><span>${u.sfx}<small>${u.sfxSub}</small></span></label>
     <div><div class="lbl">${u.music}</div><select id="o-music">${tracks().map(t => `<option value="${esc(t.id)}" ${t.id === S.opts.music ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select><div class="pphint">${u.musicSub}</div></div>
     <button class="go" id="l-go">${u.go} →</button>
   </div>`;
@@ -87,6 +90,7 @@ function openLauncher(){
   boxes().forEach(b => b.onchange = () => { boxes().filter(x => x.dataset.name.startsWith(b.dataset.name + "::")).forEach(x => x.checked = b.checked); syncDecks(); });
   $("#o-league").onchange = e => { S.opts.league = e.target.checked; saveOpts(); };
   $("#o-hide").onchange = e => { S.opts.hideDecks = e.target.checked; saveOpts(); };
+  $("#o-sfx").onchange = e => { S.opts.sfx = e.target.checked; saveOpts(); };
   $("#o-music").onchange = e => { S.opts.music = e.target.value; saveOpts(); };
   $("#pp-name").oninput = e => { S.profile.name = e.target.value; $("#pp-prev").innerHTML = ppHTML("ppv"); stage.querySelectorAll(".ppre").forEach(b => b.textContent = initialsOf(S.profile.name)); };
   $("#pp-name").onchange = saveProfile;
@@ -123,6 +127,7 @@ function showError(msg){
 
 function go(i){
   i = Math.max(0, Math.min(i, S.stories.length - 1));
+  if (i === S.i && S.stories[i].summary && stage.querySelector(".sum")) return;
   S.i = i; S.t = 0;
   const s = S.stories[i];
   stage.className = "stage" + (s.dark ? " dark" : "") + (S.paused ? " paused" : "");
@@ -194,11 +199,11 @@ function renderSummary(){
   const ret = d.retention && d.retention.true != null ? d.retention.true + "%" : "—";
   const best = mode === "year" ? d.best.name.slice(0, 3) : d.best.name.split(" ")[0];
   const el = document.createElement("div");
-  el.className = "sum live";
+  el.className = "sum live intro";
   el.innerHTML = `
     <div class="sum-bg" aria-hidden="true">${decor()}</div>
     <div class="t">${esc(u.sumT(d.profile, d.period.label))}</div>
-    <div class="card ${S.card.size}" id="card" style="background:${CARD()[S.card.style]}">
+    ${flipWrap(`<div class="card ${S.card.size}" id="card" style="background:${CARD()[S.card.style]}">
       <div class="hd">${ppHTML("av")}<div class="nm">${esc(d.profile)}<small>Anki Wrapped · ${esc(d.period.label)}</small></div></div>
       <div class="g">
         ${tile(u.reviews, fmt(d.reviews), d.reviews >= 10000 ? (d.reviews / 1000).toFixed(1) + "k" : null)}
@@ -211,15 +216,16 @@ function renderSummary(){
         ${lg ? tile(u.leagueT(d.league.name), "Top " + lg.top + "%", null, "x") : tile("Again", d.buttons.again + "%", null, "x")}
       </div>
       <div class="per">${esc(per)}</div>
-      ${top3.length ? `<div class="dk"><small>${u.topDecks}</small>${top3.map((k,i) => `<div class="dr"><span>${i+1}. ${deckName(k,i)}</span><b>${k.pct}%</b><i><u style="width:${Math.round(k.pct / topPct * 100)}%"></u></i></div>`).join("")}</div>` : ""}
+      ${top3.length ? `<div class="dk"><small>${u.topDecks}</small>${top3.map((k,i) => `<div class="dr"><span><em>#${i+1}</em>${deckName(k,i)}</span><b>${k.pct}%</b><i><u style="width:${Math.round(k.pct / topPct * 100)}%"></u></i></div>`).join("")}</div>` : ""}
       ${hm ? `<div class="hm">${hm}</div>` : ""}
       <div class="ft"><span>${u.foot}</span><span>#AnkiWrapped</span></div>
-    </div>
-    <div class="opts" role="group" aria-label="${u.style}">${CARD().map((c,k) => `<button class="sw" style="background:${c}" aria-label="${u.style} ${k+1}" aria-pressed="${k === S.card.style}" data-style="${k}"></button>`).join("")}</div>
-    <div class="opts" role="group" aria-label="${u.size}">${[["r916","Story 9:16"],["r11","Square 1:1"],["r169","Wide 16:9"]].map(([k,l]) => `<button aria-pressed="${S.card.size === k}" data-size="${k}">${l}</button>`).join("")}</div>
-    <div class="acts"><button class="p" id="a-save">${u.save}</button><button class="s" id="a-copy">${u.copy}</button><button class="s" id="a-replay">${u.replay}</button></div>`;
+    </div>`, d)}
+    <div class="opts in1" role="group" aria-label="${u.style}">${CARD().map((c,k) => `<button class="sw" style="background:${c}" aria-label="${u.style} ${k+1}" aria-pressed="${k === S.card.style}" data-style="${k}"></button>`).join("")}</div>
+    <div class="opts in2" role="group" aria-label="${u.size}">${[["r916","Story 9:16"],["r11","Square 1:1"],["r169","Wide 16:9"]].map(([k,l]) => `<button aria-pressed="${S.card.size === k}" data-size="${k}">${l}</button>`).join("")}</div>
+    <div class="acts in3"><button class="p" id="a-save">${u.save}</button><button class="s" id="a-copy">${u.copy}</button><button class="s" id="a-replay">${u.replay}</button></div>`;
   stage.appendChild(el);
   const tap = stage.querySelector(".tap"); if (tap) tap.remove();
+  if (S.opts.sfx !== false) AWMusic.reveal(reduced);
   const card = el.querySelector("#card");
   el.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { S.card.style = +b.dataset.style; card.style.background = CARD()[S.card.style]; el.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   el.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { S.card.size = b.dataset.size; card.className = "card " + S.card.size; el.querySelectorAll("[data-size]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
@@ -254,7 +260,7 @@ window.AW = {
   init(p){
     S.init = p; S.lang = UI[p.lang] ? p.lang : "en"; S.mode = p.mode || "year";
     S.year = p.defaultYear; S.month = { y: p.defaultMonth.y, m: p.defaultMonth.m };
-    S.opts = { league: !!p.options.league, hideDecks: !!p.options.hideDecks, music: p.options.music || "lofi" };
+    S.opts = { league: !!p.options.league, hideDecks: !!p.options.hideDecks, music: p.options.music || "lofi", sfx: p.options.sfx !== false };
     S.profile = { ...p.profile };
     stage = $("#stage"); box = $("#stage-box");
     addEventListener("resize", fit); fit();

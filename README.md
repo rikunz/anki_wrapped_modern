@@ -2,6 +2,8 @@
 
 Anki Wrapped turns your review history into a short story-style recap of a year or a month, then gives you a card you can share. It runs inside Anki desktop and reads everything from your own collection.
 
+AnkiWeb code: **807151191** ([add-on page](https://ankiweb.net/shared/info/807151191))
+
 ![Four story screens: the year intro, active days, answer buttons and top decks](docs/screenshots/story.png)
 
 ![The share card in 9:16, 1:1 and 16:9](docs/screenshots/card.png)
@@ -31,7 +33,7 @@ The interface is available in English and Indonesian.
 
 ## Install
 
-From AnkiWeb: in Anki, open Tools > Add-ons > Get Add-ons, paste the code `ANKIWEB_CODE` and restart Anki.
+From AnkiWeb: in Anki, open Tools > Add-ons > Get Add-ons, paste the code `807151191` and restart Anki. The add-on page is [ankiweb.net/shared/info/807151191](https://ankiweb.net/shared/info/807151191).
 
 From GitHub: download `anki_wrapped.ankiaddon` from the [Releases](https://github.com/rikunz/anki_wrapped_modern/releases) page, double-click it (or use Tools > Add-ons > Install from file) and restart Anki.
 
@@ -45,7 +47,7 @@ Open Tools > Anki Wrapped.
 - Monthly Wrapped plays the last full month.
 - Profile & settings opens the launcher. There you can pick any year or month that has reviews, choose which decks to count, set your display name and profile picture, and pick the music.
 
-Inside the story, click the right side of the screen to go forward and the left side to go back. Hold to pause. Arrow keys and Space work as well. The note button switches the music and the gear button takes you back to the launcher. The last screen is the share card.
+Inside the story, click the right side of the screen to go forward and the left side to go back. Hold to pause. Arrow keys and Space work as well. The note button switches the music and the gear button takes you back to the launcher. The last screen is the share card. It arrives face down, flips over with a small burst and a sound effect, then fills in.
 
 During the first three days of each month a small banner on the Decks screen tells you the new recap is ready. It goes away once you open a recap or click the ×, and stays hidden until the next month.
 
@@ -61,6 +63,7 @@ Most of these can be changed from the launcher. The rest are in Tools > Add-ons 
 | `avatar_color` | `0` | Background color for initials, 0 to 4. |
 | `music` | `"lofi"` | `"lofi"`, `"upbeat"`, `"dream"`, `"off"` or one of your own tracks. |
 | `music_volume` | `0.55` | 0.0 to 1.0. |
+| `sound_effects` | `true` | Card flip and reveal sounds on the share card screen. |
 | `league_opt_in` | `false` | Show your Anki Leaderboard league. See below. |
 | `hide_deck_names` | `false` | Write "Deck 1, Deck 2..." on the share card instead of real deck names. |
 | `deck_group_depth` | `2` | How deck names are grouped in Top decks. 1 groups by top-level deck. |

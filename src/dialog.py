@@ -140,7 +140,8 @@ class WrappedDialog(QDialog):
             "profile": {"name": cfg.get("display_name") or mw.pm.name, "mode": "photo" if avatar else "initials",
                         "color": int(cfg.get("avatar_color", 0) or 0), "img": avatar},
             "options": {"league": bool(cfg.get("league_opt_in")), "hideDecks": bool(cfg.get("hide_deck_names")),
-                        "music": cfg.get("music", "lofi"), "volume": float(cfg.get("music_volume", 0.55))},
+                        "music": cfg.get("music", "lofi"), "volume": float(cfg.get("music_volume", 0.55)),
+                        "sfx": bool(cfg.get("sound_effects", True))},
             "leaderboard": {"detected": bool(lb), "username": (lb or {}).get("username", "")},
             "customMusic": music,
         }
@@ -173,6 +174,8 @@ class WrappedDialog(QDialog):
         cfg["league_opt_in"] = bool(o.get("league"))
         cfg["hide_deck_names"] = bool(o.get("hideDecks"))
         cfg["music"] = str(o.get("music") or "lofi")
+        if "sfx" in o:
+            cfg["sound_effects"] = bool(o["sfx"])
         save_cfg(cfg)
 
     def _save_profile(self, p: dict) -> None:

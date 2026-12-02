@@ -1,12 +1,13 @@
 (function(){
-let ctx = null, master = null, timer = 0, cur = null, step = 0, next = 0, noise = null, crackle = null, el = null, vol = 0.55;
+let ctx = null, master = null, comp = null, fx = null, timer = 0, cur = null, step = 0, next = 0, noise = null, crackle = null, el = null, vol = 0.55;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
 function ensure(){
   if (ctx) return;
   ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
+  comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
   master = ctx.createGain(); master.gain.value = 0; master.connect(comp); comp.connect(ctx.destination);
+  fx = ctx.createGain(); fx.gain.value = 0.9; fx.connect(comp);
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const ch = noise.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
 }
@@ -23,6 +24,35 @@ const snare = (t, v = 0.35) => { hit(t, 1800, 0.7, 0.18, v, "bandpass"); voice("
 const hat = (t, v = 0.12, open = false) => hit(t, 7000, 0.5, open ? 0.22 : 0.05, v);
 function keys(notes, t, dur, v = 0.09, cutoff = 1600){ notes.forEach((n, i) => { voice("triangle", mtof(n), t + i * 0.012, dur, v, cutoff); voice("sine", mtof(n + 12), t + i * 0.012, dur * 0.6, v * 0.35, 3000); }); }
 function pad(notes, t, dur, v = 0.05){ notes.forEach(n => { [-6, 6].forEach(dt => { const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = "sawtooth"; o.frequency.value = mtof(n); o.detune.value = dt; lp.type = "lowpass"; lp.frequency.value = 900; o.connect(lp); lp.connect(g); g.connect(master); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + 0.1); }); }); }
+
+function nz(t, dur, type, f0, f1, q, peak){
+  const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noise; s.loop = true; b.type = type; b.Q.value = q;
+  b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  s.connect(b); b.connect(g); g.connect(fx);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.start(t); s.stop(t + dur + 0.05);
+}
+function sweep(type, f0, f1, t, dur, peak, a = 0.005){
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  o.connect(g); g.connect(fx);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+const SFX = {
+  whoosh: (t, d = 0.45) => nz(t, d, "bandpass", 300, 2600, 1.4, 0.35),
+  thud: t => { sweep("sine", 120, 42, t, 0.28, 0.9); nz(t, 0.06, "lowpass", 1600, 400, 0.7, 0.35); },
+  riser: (t, d = 0.7) => { nz(t, d, "bandpass", 500, 5200, 2, 0.22); sweep("triangle", 220, 880, t, d, 0.1, d * 0.9); },
+  boom: t => { sweep("sine", 160, 36, t, 0.9, 1); nz(t, 0.5, "lowpass", 2200, 180, 0.8, 0.55); nz(t, 1.3, "highpass", 6000, 4000, 0.5, 0.16); },
+  sparkle: t => [84, 88, 91, 96, 100].forEach((n, i) => { voice("sine", mtof(n), t + i * 0.055, 0.7, 0.12, 9000, fx); voice("triangle", mtof(n + 12), t + i * 0.055, 0.35, 0.04, 9000, fx); })
+};
+function duck(t){
+  if (!master || !cur || el) return;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setTargetAtTime(vol * 0.3, t, 0.04);
+  master.gain.setTargetAtTime(vol, t + 0.9, 0.35);
+}
 
 const CH = {
   lofi:   [[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]],
@@ -95,7 +125,15 @@ const API = {
   },
   pause(){ if (el) el.pause(); if (ctx && ctx.state === "running") ctx.suspend(); },
   resume(){ if (el) el.play().catch(() => {}); if (ctx && ctx.state === "suspended" && cur) ctx.resume(); },
-  setVolume(v){ vol = Math.max(0, Math.min(1, v)); if (el) el.volume = vol; if (ctx && cur && !el) fade(vol, 0.2); }
+  setVolume(v){ vol = Math.max(0, Math.min(1, v)); if (el) el.volume = vol; if (ctx && cur && !el) fade(vol, 0.2); },
+  sfx(name){ ensure(); if (ctx.state === "suspended") ctx.resume(); if (SFX[name]) SFX[name](ctx.currentTime + 0.01); },
+  reveal(light){
+    ensure(); if (ctx.state === "suspended") ctx.resume();
+    const t = ctx.currentTime + 0.02;
+    if (light) { SFX.sparkle(t + 0.1); return; }
+    SFX.whoosh(t, 0.5); SFX.thud(t + 0.45); SFX.riser(t + 0.55, 0.7); SFX.whoosh(t + 1.25, 0.55);
+    duck(t + 1.85); SFX.boom(t + 1.9); SFX.sparkle(t + 1.95);
+  }
 };
 window.AWMusic = API;
 })();

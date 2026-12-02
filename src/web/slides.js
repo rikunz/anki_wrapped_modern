@@ -109,6 +109,22 @@ function estimateTop(lg){
 }
 window.estimateTop = estimateTop;
 
+window.flipWrap = function(front, d){
+  const pl = String(d.period.label).split(" ");
+  const big = d.mode === "year" ? esc(d.period.label) : esc(pl[0].slice(0, 3).toUpperCase());
+  const sub = d.mode === "year" ? "" : `<b>${esc(pl[pl.length - 1])}</b>`;
+  const cols = [C.again, C.hard, C.good, C.easy, C.plum, C.paper];
+  let fx = `<b class="flash"></b><b class="wave"></b>`;
+  for (let i = 0; i < 28; i++) {
+    const a = i / 28 * Math.PI * 2 + (i % 3) * 0.13, r = 150 + (i * 53) % 120;
+    fx += `<i class="${i % 4 === 0 ? "st" : ""}" style="--c:${cols[i % cols.length]};--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r - 30)}px;--r:${(i * 97) % 540 - 270}deg;--d:${(i % 5) * 0.015}s"></i>`;
+  }
+  return `<div class="flip"><div class="flip-wob"><div class="flip-in">${front}<div class="card-back" aria-hidden="true">` +
+    `<span class="cb-sp" style="left:16px;top:16px"></span><span class="cb-sp" style="right:16px;bottom:16px"></span>` +
+    `<div class="cb"><div class="cb-stack"><i></i><i></i><i></i></div><b>ANKI WRAPPED</b><strong>${big}</strong>${sub}</div></div>` +
+    `</div></div><div class="fx" aria-hidden="true">${fx}</div></div>`;
+};
+
 window.buildStories = function(d, lang, opts){
   const t = T[lang], m = d.mode, yr = m === "year";
   const pl = String(d.period.label).split(" ");

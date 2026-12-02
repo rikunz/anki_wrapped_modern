@@ -159,6 +159,7 @@ function startStory(){
 function go(i){
   if (i < 0) i = 0;
   if (i >= state.stories.length) i = state.stories.length - 1;
+  if (i === state.i && state.stories[i].summary && stage.querySelector(".sum")) return;
   state.i = i; state.t = 0;
   const s = state.stories[i], dark = !!s.dark;
   stage.className = "stage" + (dark ? " dark" : "") + (state.paused ? " paused" : "");
@@ -238,11 +239,11 @@ function renderSummary(){
   const top3 = (d.decks || []).slice(0, 3), topPct = top3.length ? top3[0].pct : 1;
   const deckName = (k, i) => state.opts.hideDecks ? `Deck ${i+1}` : escH(k.name.split("::").pop());
   const el = document.createElement("div");
-  el.className = "sum live";
+  el.className = "sum live intro";
   el.innerHTML = `
     <div class="sum-bg" aria-hidden="true">${sumDecor()}</div>
     <div class="t">${U.summaryT(escH(d.profile), escH(d.period.label))}</div>
-    <div class="card ${state.card.size}" id="card" style="background:${CARD_STYLES[state.card.style]}">
+    ${flipWrap(`<div class="card ${state.card.size}" id="card" style="background:${CARD_STYLES[state.card.style]}">
       <div class="hd">${ppHTML("av")}<div class="nm">${escH(d.profile)}<small>Anki Wrapped · ${escH(d.period.label)}</small></div></div>
       <div class="g">
         ${tile(U.reviews, d.reviews.toLocaleString("en-US"), d.reviews >= 10000 ? (d.reviews / 1000).toFixed(1) + "k" : null)}
@@ -255,16 +256,17 @@ function renderSummary(){
         ${lg ? tile(U.league(d.league.name), "Top " + lg.top + "%", null, "x") : tile("Again", d.buttons.again + "%", null, "x")}
       </div>
       <div class="per">${per}</div>
-      ${top3.length ? `<div class="dk"><small>${U.topDecks}</small>${top3.map((k,i) => `<div class="dr"><span>${i+1}. ${deckName(k,i)}</span><b>${k.pct}%</b><i><u style="width:${Math.round(k.pct / topPct * 100)}%"></u></i></div>`).join("")}</div>` : ""}
+      ${top3.length ? `<div class="dk"><small>${U.topDecks}</small>${top3.map((k,i) => `<div class="dr"><span><em>#${i+1}</em>${deckName(k,i)}</span><b>${k.pct}%</b><i><u style="width:${Math.round(k.pct / topPct * 100)}%"></u></i></div>`).join("")}</div>` : ""}
       ${hm ? `<div class="hm">${hm}</div>` : ""}
       <div class="ft"><span>${U.cardFoot}</span><span>#AnkiWrapped</span></div>
-    </div>
-    <div class="opts" role="group" aria-label="${U.style}">${CARD_STYLES.map((c,k) => `<button class="sw" style="background:${c}" aria-label="${U.style} ${k+1}" aria-pressed="${k === state.card.style}" data-style="${k}"></button>`).join("")}</div>
-    <div class="opts" role="group" aria-label="${U.size}">${[["r916","Story 9:16"],["r11","Square 1:1"],["r169","Wide 16:9"]].map(([k,l]) => `<button aria-pressed="${state.card.size === k}" data-size="${k}">${l}</button>`).join("")}</div>
-    <div class="acts"><button class="p" id="a-save">${U.save}</button><button class="s" id="a-copy">${U.copy}</button><button class="s" id="a-replay">${U.replay}</button></div>
-    ${d.compare ? `<button class="cmp" id="a-cmp">${U.compare(d.compare.label)}</button>` : ""}`;
+    </div>`, d)}
+    <div class="opts in1" role="group" aria-label="${U.style}">${CARD_STYLES.map((c,k) => `<button class="sw" style="background:${c}" aria-label="${U.style} ${k+1}" aria-pressed="${k === state.card.style}" data-style="${k}"></button>`).join("")}</div>
+    <div class="opts in2" role="group" aria-label="${U.size}">${[["r916","Story 9:16"],["r11","Square 1:1"],["r169","Wide 16:9"]].map(([k,l]) => `<button aria-pressed="${state.card.size === k}" data-size="${k}">${l}</button>`).join("")}</div>
+    <div class="acts in3"><button class="p" id="a-save">${U.save}</button><button class="s" id="a-copy">${U.copy}</button><button class="s" id="a-replay">${U.replay}</button></div>
+    ${d.compare ? `<button class="cmp in3" id="a-cmp">${U.compare(d.compare.label)}</button>` : ""}`;
   stage.appendChild(el);
   const tap = stage.querySelector(".tap"); if (tap) tap.remove();
+  AWMusic.reveal(reduced);
   const card = el.querySelector("#card");
   el.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { state.card.style = +b.dataset.style; card.style.background = CARD_STYLES[state.card.style]; el.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   el.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { state.card.size = b.dataset.size; card.className = "card " + state.card.size; el.querySelectorAll("[data-size]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
