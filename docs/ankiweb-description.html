@@ -6,7 +6,7 @@
 Tools > Anki Wrapped
 - Yearly Wrapped: the current year so far (Ctrl+Shift+W)
 - Monthly Wrapped: the last full month
-- Profile & settings: pick any year or month, choose decks, set your name, photo and music
+- Profile & settings: pick any year or month, choose decks, set your name, photo, music and sound effects
 
 Click the right side of the screen to go forward, the left side to go back, hold to pause. Arrow keys and Space work too.
 
@@ -24,10 +24,15 @@ Click the right side of the screen to go forward, the left side to go back, hold
 - Your Anki Leaderboard league, if you use that add-on (optional)
 - A share card in 9:16, 1:1 or 16:9, saved as PNG or copied to the clipboard
 
+The share card arrives face down, flips open with fireworks and a burst of sound, and then paper confetti falls over the screen.
+
 <img src="https://raw.githubusercontent.com/rikunz/anki_wrapped_modern/main/docs/screenshots/card.png">
 
-<b>Music</b>
-Three built-in tracks (Lo-fi Study, Upbeat Recap, Dreamy) are generated live, so no audio files are bundled. To add your own, put mp3/ogg files in the add-on's <i>user_files/music</i> folder (Tools > Add-ons > Anki Wrapped > View Files).
+<b>Music and sound effects</b>
+Three built-in tracks (Lo-fi Study, Upbeat Recap, Dreamy) and the reveal sounds are generated live, so no audio files are bundled. To add your own music, put mp3/ogg files in the add-on's <i>user_files/music</i> folder (Tools > Add-ons > Anki Wrapped > View Files). Sound effects can be turned off in the launcher, and the Test button next to that option plays the reveal sound right away.
+
+<b>No sound?</b>
+Sound from this window comes from a separate Windows process called QtWebEngineProcess, not from Anki itself. If you hear nothing, press Test in the launcher with the Windows volume mixer open and check that QtWebEngineProcess is not muted and uses the speaker you are listening on. If you switched speakers or headphones while Anki was open, restart Anki.
 
 <b>Privacy</b>
 Everything is read from your collection on your computer. Nothing is uploaded. The only network request is the optional Leaderboard league lookup, which sends your Leaderboard username once and caches the answer for 24 hours. The "Top %" on the league screen is an estimate, because the Leaderboard server has no rank endpoint for a single user.
@@ -41,13 +46,16 @@ Anki 2.1.66 or newer, desktop only.
 <b>Known limitations</b>
 - The PNG has the resolution of the Anki Wrapped window, so a bigger window gives a bigger image.
 - Bundled fonts cover Latin scripts; Japanese, Chinese and other scripts use your system font.
+- If animation effects are turned off in your system settings, the card appears without the flip, fireworks and confetti.
 
 <b>Bugs, ideas, source code</b>
 <a href="https://github.com/rikunz/anki_wrapped_modern">github.com/rikunz/anki_wrapped_modern</a>
 Please report problems on GitHub issues rather than in the AnkiWeb reviews, so I can reply.
 
 <b>Changelog</b>
-0.1.1: the share card now flips open with fireworks, falling confetti and sound effects (can be turned off in the launcher). Deck ranks on the card show as #1, #2, #3.
+0.1.4: the reveal sounds now play inside Anki. They are prepared in the background while the story runs, so Anki's audio no longer cuts out (music included). Added a Test button for sound effects, and the launcher shows the add-on version.
+0.1.2: reveal sounds play in full even when your system asks for reduced motion.
+0.1.1: the share card flips open with fireworks, falling confetti and sound effects (can be turned off in the launcher). Deck ranks on the card show as #1, #2, #3.
 0.1.0: first release
 
 Made by <a href="https://github.com/rikunz">rikunz</a>.
