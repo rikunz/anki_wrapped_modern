@@ -6,6 +6,7 @@
     "music": "lofi",
     "music_volume": 0.55,
     "sound_effects": true,
+    "theme": "classic",
     "league_opt_in": false,
     "hide_deck_names": false,
     "deck_group_depth": 2,

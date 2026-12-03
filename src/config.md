@@ -9,6 +9,7 @@ Most settings can also be changed from **Tools → Anki Wrapped → Profile & se
 - `music`: `"lofi"`, `"upbeat"`, `"dream"`, `"off"`, or a custom track. Custom tracks: put `.mp3` / `.ogg` / `.wav` / `.m4a` files in `user_files/music/`.
 - `music_volume`: 0.0 to 1.0.
 - `sound_effects`: card flip and reveal sounds on the share card screen.
+- `theme`: look of the story and the share card: `"classic"`, `"pop"` (bright color blocks and shapes) or `"aura"` (dark with glowing gradients). Also set from the launcher or the share card screen.
 - `league_opt_in`: show your Anki Leaderboard league (needs the Leaderboard add-on; sends your username once to its server, cached for 24 hours). The "Top %" is an estimate.
 - `hide_deck_names`: show "Deck 1, Deck 2…" on the share card.
 - `deck_group_depth`: how deck names are grouped in "Top decks". 1 = top-level deck only, 2 = `Parent::Child`.

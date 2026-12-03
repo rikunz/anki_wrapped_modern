@@ -119,7 +119,7 @@ class WrappedDialog(QDialog):
         self.web.set_bridge_command(self._on_cmd, self)
 
         css = [f"{WEB}/fonts/fonts.css", f"{WEB}/story.css", f"{WEB}/player.css"]
-        js = [f"{WEB}/slides.js", f"{WEB}/music.js", f"{WEB}/player.js"]
+        js = [f"{WEB}/slides.js", f"{WEB}/themes.js", f"{WEB}/music.js", f"{WEB}/player.js"]
         try:
             self.web.stdHtml(BODY, css=css, js=js, context=self, default_css=False)
         except TypeError:
@@ -156,7 +156,7 @@ class WrappedDialog(QDialog):
                         "color": int(cfg.get("avatar_color", 0) or 0), "img": avatar},
             "options": {"league": bool(cfg.get("league_opt_in")), "hideDecks": bool(cfg.get("hide_deck_names")),
                         "music": cfg.get("music", "lofi"), "volume": float(cfg.get("music_volume", 0.55)),
-                        "sfx": bool(cfg.get("sound_effects", True))},
+                        "sfx": bool(cfg.get("sound_effects", True)), "theme": cfg.get("theme", "classic")},
             "leaderboard": {"detected": bool(lb), "username": (lb or {}).get("username", ""),
                             "rankReady": bool(lb and leaderboard.standing_from_shige(mw))},
             "customMusic": music,
@@ -206,6 +206,8 @@ class WrappedDialog(QDialog):
         cfg["music"] = str(o.get("music") or "lofi")
         if "sfx" in o:
             cfg["sound_effects"] = bool(o["sfx"])
+        if o.get("theme") in ("classic", "pop", "aura"):
+            cfg["theme"] = o["theme"]
         save_cfg(cfg)
 
     def _save_profile(self, p: dict) -> None:

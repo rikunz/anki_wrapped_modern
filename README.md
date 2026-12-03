@@ -8,6 +8,8 @@ AnkiWeb code: **807151191** ([add-on page](https://ankiweb.net/shared/info/80715
 
 ![The share card in 9:16, 1:1 and 16:9](docs/screenshots/card.png)
 
+![The Pop and Aura themes for the share card](docs/screenshots/themes.png)
+
 Screenshots use sample data.
 
 ## What's in the recap
@@ -26,6 +28,8 @@ The story is about 15 screens. A screen only shows up when there is enough data 
 - A study persona, such as Night Owl, Early Bird or Unbreakable Monk
 - Your Anki Leaderboard league, if you use that add-on and turn the option on
 - A share card in 9:16, 1:1 or 16:9 that you can save as a PNG or copy to the clipboard
+
+The story and the card come in three looks. Classic is the tiled card above. Pop uses bright color blocks, big shapes and a grain texture. Aura is dark with glowing gradients and glass panels. Pick one in the launcher or switch on the share card screen; each has four color variants.
 
 There is background music. The three built-in tracks (Lo-fi Study, Upbeat Recap and Dreamy) are generated live by the web view, so the add-on ships no audio files. You can add your own tracks too.
 
@@ -64,6 +68,7 @@ Most of these can be changed from the launcher. The rest are in Tools > Add-ons 
 | `music` | `"lofi"` | `"lofi"`, `"upbeat"`, `"dream"`, `"off"` or one of your own tracks. |
 | `music_volume` | `0.55` | 0.0 to 1.0. |
 | `sound_effects` | `true` | Card flip and reveal sounds on the share card screen. |
+| `theme` | `"classic"` | Look of the story and the share card: `"classic"`, `"pop"` or `"aura"`. |
 | `league_opt_in` | `false` | Show your Anki Leaderboard league. See below. |
 | `hide_deck_names` | `false` | Write "Deck 1, Deck 2..." on the share card instead of real deck names. |
 | `deck_group_depth` | `2` | How deck names are grouped in Top decks. 1 groups by top-level deck. |

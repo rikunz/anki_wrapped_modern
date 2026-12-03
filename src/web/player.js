@@ -11,7 +11,7 @@ const UI = {
     league:"Show my Leaderboard league", leagueSub: u => `Leaderboard add-on found${u ? ` (${u})` : ""}. Sends your username once to its server. Top % is an estimate.`,
     leagueMissing:"Install Anki Leaderboard (Fix by Shige), AnkiWeb code 175794613, to show your league.",
     hide:"Hide deck names on the share card", hideSub:"Shows “Deck 1, Deck 2…” instead",
-    sfx:"Sound effects", sfxSub:"Card flip and reveal sounds on the last screen", test:"Test",
+    sfx:"Sound effects", sfxSub:"Card flip and reveal sounds on the last screen", test:"Test", theme:"Theme",
     blocked:"Sound is blocked. Click once anywhere, then press Replay.",
     leagueNA:"No Leaderboard rank yet: the Leaderboard server did not answer, so its last sync failed. Sync the Leaderboard later, then open Anki Wrapped again.",
     music:"Music", musicSub:"Generated live inside Anki. Put your own mp3/ogg in the add-on's user_files/music folder to add tracks.", off:"Music off",
@@ -25,7 +25,7 @@ const UI = {
     league:"Tampilkan liga Leaderboard", leagueSub: u => `Add-on Leaderboard terdeteksi${u ? ` (${u})` : ""}. Username dikirim sekali ke servernya. Top % adalah perkiraan.`,
     leagueMissing:"Pasang Anki Leaderboard (Fix by Shige), kode AnkiWeb 175794613, untuk menampilkan liga.",
     hide:"Sembunyikan nama deck di kartu share", hideSub:"Ditulis “Deck 1, Deck 2…”",
-    sfx:"Efek suara", sfxSub:"Suara kartu dibalik dan efek reveal di layar terakhir", test:"Tes",
+    sfx:"Efek suara", sfxSub:"Suara kartu dibalik dan efek reveal di layar terakhir", test:"Tes", theme:"Tema",
     blocked:"Suara diblokir. Klik sekali di mana saja, lalu tekan Ulangi.",
     leagueNA:"Rank Leaderboard belum ada: server Leaderboard tidak merespons, jadi sync terakhirnya gagal. Sync Leaderboard nanti, lalu buka Anki Wrapped lagi.",
     music:"Musik", musicSub:"Dibuat langsung di dalam Anki. Taruh mp3/ogg sendiri di folder user_files/music add-on untuk menambah lagu.", off:"Tanpa musik",
@@ -75,6 +75,7 @@ function openLauncher(){
       <div class="pphint">${u.ppHint}</div></div>
     <div><div class="lbl">${u.period}</div><div class="segl"><button id="l-year" aria-pressed="${S.mode === "year"}">${u.yearly}</button><button id="l-month" aria-pressed="${S.mode === "month"}">${u.monthly}</button></div>
       <select id="l-period" style="margin-top:8px" aria-label="${u.period}">${periodOpts}</select></div>
+    <div><div class="lbl">${u.theme}</div><div class="segl" id="l-theme">${AWThemes.list.map(th => `<button data-theme="${th}" aria-pressed="${S.opts.theme === th}">${AWThemes.name(th, S.lang)}</button>`).join("")}</div></div>
     <div><div class="lbl">${u.decks}</div><div class="tree">
       <label><input type="checkbox" id="d-all" ${S.deckIds === null ? "checked" : ""}> <b>${u.all}</b></label>
       ${I.decks.map(d => `<label class="i${Math.min(d.depth, 1) + 1}" style="padding-left:${20 + d.depth * 18}px"><input type="checkbox" data-deck="${d.id}" data-name="${esc(d.name)}" ${sel(d.id) ? "checked" : ""}> ${esc(d.short)}<span>${fmt(d.cards)}</span></label>`).join("")}
@@ -96,6 +97,7 @@ function openLauncher(){
   $("#o-league").onchange = e => { S.opts.league = e.target.checked; saveOpts(); };
   $("#o-hide").onchange = e => { S.opts.hideDecks = e.target.checked; saveOpts(); };
   $("#o-sfx").onchange = e => { S.opts.sfx = e.target.checked; saveOpts(); };
+  stage.querySelectorAll("[data-theme]").forEach(b => b.onclick = () => { S.opts.theme = b.dataset.theme; S.card.theme = S.opts.theme; saveOpts(); stage.querySelectorAll("[data-theme]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   $("#o-sfx-test").onclick = () => {
     const st = AWMusic.test();
     send("log:" + JSON.stringify({ event: "test", result: st, audio: AWMusic.state() }));
@@ -140,14 +142,14 @@ function go(i){
   i = Math.max(0, Math.min(i, S.stories.length - 1));
   if (i === S.i && S.stories[i].summary && stage.querySelector(".sum")) return;
   S.i = i; S.t = 0;
-  const s = S.stories[i];
-  stage.className = "stage" + (s.dark ? " dark" : "") + (S.paused ? " paused" : "");
-  stage.style.setProperty("--bg-s", s.bg); stage.style.background = s.bg;
+  const s = S.stories[i], look = s.summary ? { bg: s.bg, dark: true, cls: "", decor: "" } : storyLook(S.opts.theme || "classic", s, i);
+  stage.className = "stage" + (look.dark ? " dark" : "") + (look.cls ? " " + look.cls : "") + (S.paused ? " paused" : "");
+  stage.style.setProperty("--bg-s", look.bg); stage.style.background = look.bg;
   const bars = S.stories.filter(x => x.inBar !== false);
   const label = S.data ? S.data.period.label : periodLabel();
   stage.innerHTML = (s.inBar === false ? "" : `<div class="bars">${bars.map(b => `<i><b></b></i>`).join("")}</div>
     <div class="s-top"><span>Anki Wrapped · ${esc(label)}</span><span class="ic"><button class="live" id="s-music" title="${esc(musicLabel())}" aria-label="Music: ${esc(musicLabel())}">${S.opts.music !== "off" ? "♪" : "–"}</button><button class="live" id="s-pause" aria-label="Pause">${S.paused ? "▶" : "❚❚"}</button><button class="live" id="s-set" title="${U().settings}" aria-label="${U().settings}">⚙</button></span></div>`) +
-    `<div class="tap"><div data-dir="-1"></div><div data-dir="1"></div></div>` +
+    `<div class="tap"><div data-dir="-1"></div><div data-dir="1"></div></div>` + look.decor +
     `<div class="slide">${s.summary ? "" : s.render()}</div>` +
     (s.inBar === false || s.summary || !S.data ? "" : `<div class="foot">${esc(U().data(S.data.period.start + " → " + S.data.period.end))}</div>`);
   if (s.summary) renderSummary();
@@ -198,41 +200,20 @@ function counts(){
   });
 }
 
-const CARD = () => [C().good, C().hard, C().easy, C().plum];
+function cardOpts(){
+  return { d: S.data, lang: S.lang, size: S.card.size, theme: S.card.theme, style: S.card.style, hideDecks: S.opts.hideDecks, avatar: cls => ppHTML(cls) };
+}
 function renderSummary(){
-  const d = S.data, u = U(), L = S.lang, mode = d.mode;
-  const per = (PERSONA[(d.persona || {}).key] || PERSONA.steady)[L][0];
-  const lg = d.league ? leagueStanding(d.league) : null;
-  const tile = (label, long, short, cls = "") => `<div class="${cls}"><small>${label}</small><b><span class="long">${long}</span><span class="short">${short == null ? long : short}</span></b></div>`;
-  const hm = mode === "year" ? (d.heat || []).map(v => `<i class="${v === -1 ? "nx" : v === -2 ? "fu" : "l" + v}"></i>`).join("") : "";
-  const top3 = (d.decks || []).slice(0, 3), topPct = top3.length ? Math.max(1, top3[0].pct) : 1;
-  const deckName = (k, i) => S.opts.hideDecks ? `Deck ${i+1}` : esc(k.name.split("::").pop());
-  const ret = d.retention && d.retention.true != null ? d.retention.true + "%" : "—";
-  const best = mode === "year" ? d.best.name.slice(0, 3) : d.best.name.split(" ")[0];
+  const d = S.data, u = U();
   const el = document.createElement("div");
   el.className = "sum live intro";
   el.innerHTML = `
     <div class="sum-bg" aria-hidden="true">${decor()}</div>
     <canvas class="fxc" aria-hidden="true"></canvas>
     <div class="t">${esc(u.sumT(d.profile, d.period.label))}</div>
-    ${flipWrap(`<div class="card ${S.card.size}" id="card" style="background:${CARD()[S.card.style]}">
-      <div class="hd">${ppHTML("av")}<div class="nm">${esc(d.profile)}<small>Anki Wrapped · ${esc(d.period.label)}</small></div>${lg ? `<div class="rk${lg.exact && lg.rank >= 1000 ? " wide" : ""}"><b>${lg.exact ? "#" + lg.rank : "Top " + lg.top + "%"}</b><small>${String(d.league.name).toUpperCase()}</small></div>` : ""}</div>
-      <div class="g">
-        ${tile(u.reviews, fmt(d.reviews), d.reviews >= 10000 ? (d.reviews / 1000).toFixed(1) + "k" : null)}
-        ${tile(u.hours, `${d.time.h}h ${d.time.m}m`, `${d.time.h + (d.time.m >= 30 ? 1 : 0)}h`)}
-        ${tile(u.active, d.activeDays)}
-        ${tile(u.streak, d.streak.longest + "d")}
-        ${tile(u.retention, ret)}
-        ${tile(u.bestM(mode), esc(best))}
-        ${tile(u.newCards, fmt(d.learned.newCards), null, "x")}
-        ${lg ? tile((d.league.scope || "league") === "league" ? u.leagueT(d.league.name) : "Leaderboard", lg.exact ? "#" + Number(lg.rank).toLocaleString("en-US") + ((d.league.scope || "league") === "league" ? "/" + lg.total : "") : "Top " + lg.top + "%", null, "x") : tile("Again", d.buttons.again + "%", null, "x")}
-      </div>
-      <div class="per">${esc(per)}</div>
-      ${top3.length ? `<div class="dk"><small>${u.topDecks}</small>${top3.map((k,i) => `<div class="dr"><span><em>#${i+1}</em>${deckName(k,i)}</span><b>${k.pct}%</b><i><u style="width:${Math.round(k.pct / topPct * 100)}%"></u></i></div>`).join("")}</div>` : ""}
-      ${hm ? `<div class="hm">${hm}</div>` : ""}
-      <div class="ft"><span>${u.foot}</span><span>#AnkiWrapped</span></div>
-    </div>`, d)}
-    <div class="opts in1" role="group" aria-label="${u.style}">${CARD().map((c,k) => `<button class="sw" style="background:${c}" aria-label="${u.style} ${k+1}" aria-pressed="${k === S.card.style}" data-style="${k}"></button>`).join("")}</div>
+    ${flipWrap(AWThemes.renderCard(cardOpts()), d)}
+    <div class="opts in1" role="group" aria-label="${u.theme}">${AWThemes.list.map(th => `<button data-ctheme="${th}" aria-pressed="${S.card.theme === th}">${AWThemes.name(th, S.lang)}</button>`).join("")}</div>
+    <div class="opts in1" role="group" aria-label="${u.style}" id="swatches"></div>
     <div class="opts in2" role="group" aria-label="${u.size}">${[["r916","Story 9:16"],["r11","Square 1:1"],["r169","Wide 16:9"]].map(([k,l]) => `<button aria-pressed="${S.card.size === k}" data-size="${k}">${l}</button>`).join("")}</div>
     <div class="acts in3"><button class="p" id="a-save">${u.save}</button><button class="s" id="a-copy">${u.copy}</button><button class="s" id="a-replay">${u.replay}</button></div>`;
   stage.appendChild(el);
@@ -245,9 +226,19 @@ function renderSummary(){
   }
   if (!reduced) AWFX.run(el.querySelector(".fxc"), { paused: () => S.paused });
   if (S.opts.league && d.leagueStatus === "unavailable") setTimeout(() => toast(u.leagueNA, 7000), 3200);
-  const card = el.querySelector("#card");
-  el.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { S.card.style = +b.dataset.style; card.style.background = CARD()[S.card.style]; el.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
-  el.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { S.card.size = b.dataset.size; card.className = "card " + S.card.size; el.querySelectorAll("[data-size]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  setTimeout(() => el.classList.remove("intro"), 3400);
+  const redraw = () => { const front = el.querySelector("#card"); if (front) front.outerHTML = AWThemes.renderCard(cardOpts()); };
+  const swatches = () => {
+    const box = el.querySelector("#swatches");
+    box.innerHTML = AWThemes.swatches(S.card.theme).map((c, k) => `<button class="sw" style="background:${c}" aria-label="${u.style} ${k + 1}" aria-pressed="${k === S.card.style}" data-style="${k}"></button>`).join("");
+    box.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { S.card.style = +b.dataset.style; redraw(); swatches(); });
+  };
+  swatches();
+  el.querySelectorAll("[data-ctheme]").forEach(b => b.onclick = () => {
+    S.card.theme = b.dataset.ctheme; S.opts.theme = S.card.theme; saveOpts(); redraw(); swatches();
+    el.querySelectorAll("[data-ctheme]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  });
+  el.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { S.card.size = b.dataset.size; redraw(); el.querySelectorAll("[data-size]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   el.querySelector("#a-save").onclick = () => exportCard("save");
   el.querySelector("#a-copy").onclick = () => exportCard("copy");
   el.querySelector("#a-replay").onclick = () => go(0);
@@ -279,7 +270,8 @@ window.AW = {
   init(p){
     S.init = p; S.lang = UI[p.lang] ? p.lang : "en"; S.mode = p.mode || "year";
     S.year = p.defaultYear; S.month = { y: p.defaultMonth.y, m: p.defaultMonth.m };
-    S.opts = { league: !!p.options.league, hideDecks: !!p.options.hideDecks, music: p.options.music || "lofi", sfx: p.options.sfx !== false };
+    S.opts = { league: !!p.options.league, hideDecks: !!p.options.hideDecks, music: p.options.music || "lofi", sfx: p.options.sfx !== false, theme: AWThemes.list.includes(p.options.theme) ? p.options.theme : "classic" };
+    S.card.theme = S.opts.theme;
     S.profile = { ...p.profile };
     stage = $("#stage"); box = $("#stage-box");
     addEventListener("resize", fit); fit();
