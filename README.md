@@ -29,7 +29,7 @@ The story is about 15 screens. A screen only shows up when there is enough data 
 - Your Anki Leaderboard league, if you use that add-on and turn the option on
 - A share card in 9:16, 1:1 or 16:9 that you can save as a PNG or copy to the clipboard
 
-The story and the card come in three looks. Classic is the tiled card above. Pop uses bright color blocks, big shapes and a grain texture. Aura is dark with glowing gradients and glass panels. Pick one in the launcher or switch on the share card screen; each has four color variants.
+The story and the card come in three looks that share the same layout. Classic is the tiled card above. Pop adds bright color blocks, big shapes and a grain texture. Aura is dark with glowing gradients and glass tiles. Pick one in the launcher or switch on the share card screen; each has four color variants.
 
 There is background music. The three built-in tracks (Lo-fi Study, Upbeat Recap and Dreamy) are generated live by the web view, so the add-on ships no audio files. You can add your own tracks too.
 
@@ -93,7 +93,7 @@ This part is optional and off by default. It needs the [Anki Leaderboard (Fix by
 
 When you tick "Show my Leaderboard league", Anki Wrapped first asks the Leaderboard add-on itself. Shige's version shares the result of its last sync with other add-ons (`mw.shigeAPI_leaderboard_data`), and it syncs on its own when Anki starts. From that data Anki Wrapped works out your exact rank in your league the same way the Leaderboard window does, without any network request of its own. The rank shows next to your name on the share card ("#3 GAMMA") and on the league screen ("#3 of 41 in the Gamma league, Top 8%").
 
-If that data is not there yet, for example because the Leaderboard has not synced since Anki started, Anki Wrapped reads the board the Leaderboard last showed on your Decks screen. The Leaderboard keeps that table in its own settings, so it survives a restart. You get your position on whichever board you picked there (Global, Country, Friends, Group or League), for example "#4,012 of 12,788 on the global board", together with that board's cards and minutes today, retention and streak.
+If that data is not there yet, for example because the Leaderboard has not synced since Anki started, Anki Wrapped reads the board the Leaderboard last showed on your Decks screen. The Leaderboard keeps that table in its own settings, so it survives a restart. On the Global, Country, Friends and Group boards your rank is worked out from reviews in the last 31 days, whatever column the board is sorted by, for example "#661 of 10,990 on the global board, last 31 days". On the League board it is your league position.
 
 Only when neither is available does Anki Wrapped read your username from the add-on's config and sends one request to the server that add-on uses (`shigeyuki.pythonanywhere.com/api/v2/getUserinfo/`) to get your league name. The server address is read from the installed Leaderboard add-on, so the older original version (`41708974`) keeps working with its own server. The answer is cached for 24 hours.
 

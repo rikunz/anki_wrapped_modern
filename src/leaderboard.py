@@ -134,8 +134,16 @@ def standing_from_board(addon_manager, folder: str, username: str):
             out.update(xp=int(mine[2] or 0), minutes=mine[3], reviews=mine[4], retention=round(retention, 1),
                        days=f"{round(float(mine[6] or 0))}%", bonus=f"{bonus_for(retention):.2f}")
         elif len(mine) >= 8:
-            out["board"] = {"cards": int(mine[2] or 0), "minutes": round(float(mine[3] or 0)),
-                            "streak": int(mine[4] or 0), "retention": round(float(mine[6] or 0), 1)}
+            def month(row):
+                try:
+                    return float(row[5] or 0)
+                except Exception:
+                    return 0.0
+            mine_month = month(mine)
+            out["rank"] = 1 + sum(1 for row in rows if month(row) > mine_month)
+            out["total"] = len(rows)
+            out["basis"] = "31d"
+            out["board"] = {"month": int(mine_month), "cards": int(mine[2] or 0)}
         else:
             return None
     except Exception:
